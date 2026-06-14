@@ -1,0 +1,2328 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>의학논문 학습 퀴즈</title>
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --success: #16a34a;
+    --danger: #dc2626;
+    --warning: #d97706;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --text: #1e293b;
+    --text-muted: #64748b;
+    --cat1: #7c3aed;
+    --cat2: #0891b2;
+    --cat3: #b45309;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 50%, #0891b2 100%);
+    color: white;
+    padding: 2rem 1.5rem 1.5rem;
+    text-align: center;
+    box-shadow: 0 4px 20px rgba(37,99,235,0.3);
+  }
+  header h1 { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.5px; }
+  header p { margin-top: 0.4rem; opacity: 0.85; font-size: 0.95rem; }
+
+  .stats-bar {
+    display: flex; gap: 1rem; justify-content: center;
+    padding: 1rem 1.5rem;
+    background: white;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .stat-chip {
+    display: flex; align-items: center; gap: 0.4rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.35rem 0.9rem;
+    font-size: 0.85rem; font-weight: 600;
+  }
+  .stat-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .dot-all { background: var(--primary); }
+  .dot-correct { background: var(--success); }
+  .dot-wrong { background: var(--danger); }
+  .dot-skip { background: var(--text-muted); }
+
+  .controls {
+    display: flex; gap: 0.75rem; align-items: center;
+    padding: 1rem 1.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 900px; margin: 0 auto;
+  }
+
+  .cat-btn {
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    font-size: 0.88rem; font-weight: 700; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .cat-btn[data-cat="all"] { background: var(--primary); color: white; }
+  .cat-btn[data-cat="all"]:not(.active) { background: white; color: var(--primary); border-color: var(--primary); }
+  .cat-btn[data-cat="면역치료논문"] { background: var(--cat1); color: white; }
+  .cat-btn[data-cat="면역치료논문"]:not(.active) { background: white; color: var(--cat1); border-color: var(--cat1); }
+  .cat-btn[data-cat="표적치료논문"] { background: var(--cat2); color: white; }
+  .cat-btn[data-cat="표적치료논문"]:not(.active) { background: white; color: var(--cat2); border-color: var(--cat2); }
+  .cat-btn[data-cat="항생제치료논문"] { background: var(--cat3); color: white; }
+  .cat-btn[data-cat="항생제치료논문"]:not(.active) { background: white; color: var(--cat3); border-color: var(--cat3); }
+
+  .wrong-note-btn {
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: white; color: var(--text-muted);
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .wrong-note-btn:hover { border-color: var(--warning); color: var(--warning); }
+  .wrong-note-btn.active {
+    background: var(--warning);
+    border-color: var(--warning);
+    color: white;
+  }
+
+  .reset-btn {
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    border: 2px solid var(--border);
+    background: white; color: var(--text-muted);
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s;
+    margin-left: auto;
+  }
+  .reset-btn:hover { border-color: var(--danger); color: var(--danger); }
+
+  .progress-wrap {
+    max-width: 900px; margin: 0 auto;
+    padding: 0 1.5rem 0.75rem;
+  }
+  .progress-bar {
+    height: 8px; background: var(--border); border-radius: 99px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%; background: linear-gradient(90deg, var(--success), #22c55e);
+    border-radius: 99px; transition: width 0.4s ease;
+  }
+  .progress-label {
+    display: flex; justify-content: space-between;
+    font-size: 0.8rem; color: var(--text-muted); margin-top: 0.3rem;
+  }
+
+  .papers-grid {
+    max-width: 900px; margin: 0 auto;
+    padding: 0 1.5rem 3rem;
+    display: flex; flex-direction: column; gap: 1.5rem;
+  }
+
+  .paper-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    transition: box-shadow 0.2s;
+  }
+  .paper-card:hover { box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+
+  .paper-header {
+    padding: 1rem 1.25rem;
+    display: flex; align-items: flex-start; gap: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .paper-num {
+    min-width: 2.5rem; height: 2.5rem;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px;
+    font-weight: 800; font-size: 0.9rem; color: white;
+    flex-shrink: 0;
+  }
+  .cat-면역치료논문 .paper-num { background: var(--cat1); }
+  .cat-표적치료논문 .paper-num { background: var(--cat2); }
+  .cat-항생제치료논문 .paper-num { background: var(--cat3); }
+
+  .paper-meta { flex: 1; min-width: 0; }
+  .paper-cat {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.5px; margin-bottom: 0.2rem;
+  }
+  .cat-면역치료논문 .paper-cat { color: var(--cat1); }
+  .cat-표적치료논문 .paper-cat { color: var(--cat2); }
+  .cat-항생제치료논문 .paper-cat { color: var(--cat3); }
+
+  .paper-title { font-size: 0.92rem; font-weight: 700; line-height: 1.4; }
+  .paper-drug {
+    margin-top: 0.3rem;
+    font-size: 0.8rem; color: var(--text-muted);
+  }
+
+  .paper-score {
+    flex-shrink: 0;
+    display: flex; flex-direction: column; align-items: center;
+    gap: 0.2rem;
+  }
+  .score-ring {
+    width: 44px; height: 44px; position: relative;
+  }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring .track { fill: none; stroke: var(--border); stroke-width: 4; }
+  .score-ring .fill {
+    fill: none; stroke-width: 4; stroke-linecap: round;
+    transition: stroke-dashoffset 0.5s ease;
+  }
+  .score-text {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    font-size: 0.72rem; font-weight: 800;
+  }
+  .paper-score-label { font-size: 0.7rem; color: var(--text-muted); font-weight: 600; }
+
+  .questions-list { padding: 0.75rem; display: flex; flex-direction: column; gap: 0.75rem; }
+
+  .q-card {
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .q-card.answered-correct { border-color: var(--success); background: #f0fdf4; }
+  .q-card.answered-wrong { border-color: var(--danger); background: #fef2f2; }
+
+  .q-head {
+    padding: 0.75rem 1rem;
+    display: flex; gap: 0.6rem; align-items: flex-start;
+  }
+  .q-num {
+    min-width: 1.6rem; height: 1.6rem;
+    background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: 6px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem; font-weight: 800; flex-shrink: 0;
+    color: var(--text-muted);
+  }
+  .q-card.answered-correct .q-num { background: var(--success); border-color: var(--success); color: white; }
+  .q-card.answered-wrong .q-num { background: var(--danger); border-color: var(--danger); color: white; }
+
+  .q-text { font-size: 0.9rem; font-weight: 600; line-height: 1.5; }
+
+  .options { padding: 0 0.75rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; }
+
+  .option-btn {
+    display: flex; align-items: flex-start; gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    cursor: pointer;
+    text-align: left;
+    font-size: 0.85rem; line-height: 1.4; color: var(--text);
+    transition: all 0.15s;
+    width: 100%;
+  }
+  .option-btn:hover:not(:disabled) { border-color: var(--primary); background: #eff6ff; }
+  .option-btn:disabled { cursor: default; }
+  .option-btn .opt-label {
+    min-width: 1.4rem; height: 1.4rem;
+    border: 1.5px solid var(--border);
+    border-radius: 4px; display: flex; align-items: center; justify-content: center;
+    font-size: 0.72rem; font-weight: 800; flex-shrink: 0;
+    color: var(--text-muted); background: var(--bg);
+    transition: all 0.15s;
+  }
+  .option-btn.correct { border-color: var(--success); background: #f0fdf4; color: #15803d; }
+  .option-btn.correct .opt-label { background: var(--success); border-color: var(--success); color: white; }
+  .option-btn.wrong { border-color: var(--danger); background: #fef2f2; color: #b91c1c; }
+  .option-btn.wrong .opt-label { background: var(--danger); border-color: var(--danger); color: white; }
+  .option-btn.reveal-correct { border-color: var(--success); background: #f0fdf4; color: #15803d; }
+  .option-btn.reveal-correct .opt-label { background: var(--success); border-color: var(--success); color: white; }
+
+  .explanation {
+    padding: 0.5rem 0.75rem 0.75rem;
+    display: none;
+  }
+  .explanation.show { display: block; }
+  .explanation-box {
+    background: #f1f5f9; border-left: 3px solid var(--primary);
+    border-radius: 0 8px 8px 0; padding: 0.6rem 0.8rem;
+    font-size: 0.82rem; line-height: 1.6; color: var(--text-muted);
+  }
+  .answered-correct .explanation-box { border-color: var(--success); }
+  .answered-wrong .explanation-box { border-color: var(--danger); }
+
+  .hidden { display: none !important; }
+
+  .score-summary {
+    max-width: 500px; margin: 0 auto 2rem;
+    background: white; border: 1px solid var(--border);
+    border-radius: 20px; padding: 2rem; text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.08);
+    display: none;
+  }
+  .score-summary.show { display: block; }
+  .score-summary h2 { font-size: 1.4rem; margin-bottom: 0.5rem; }
+  .score-summary .big-score { font-size: 3.5rem; font-weight: 900; color: var(--primary); }
+  .score-summary p { color: var(--text-muted); margin-top: 0.5rem; }
+
+  .empty-state {
+    max-width: 500px; margin: 3rem auto;
+    text-align: center; padding: 3rem 2rem;
+    background: white; border: 2px dashed var(--border);
+    border-radius: 20px;
+    display: none;
+  }
+  .empty-state.show { display: block; }
+  .empty-state-icon { font-size: 4rem; margin-bottom: 1rem; opacity: 0.5; }
+  .empty-state h3 { font-size: 1.3rem; margin-bottom: 0.5rem; color: var(--text); }
+  .empty-state p { color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; }
+  .empty-state .retry-btn {
+    margin-top: 1.5rem;
+    padding: 0.7rem 1.5rem;
+    border-radius: 999px;
+    border: none;
+    background: var(--primary);
+    color: white;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .empty-state .retry-btn:hover { background: var(--primary-dark); }
+
+  .bank-btn {
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    border: 2px solid var(--primary);
+    background: white; color: var(--primary);
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .bank-btn:hover { background: var(--primary); color: white; }
+
+  .modal-overlay {
+    display: none;
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center; justify-content: center;
+    padding: 1rem;
+  }
+  .modal-overlay.show { display: flex; }
+
+  .modal {
+    background: white;
+    border-radius: 20px;
+    max-width: 900px;
+    width: 100%;
+    max-height: 90vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+
+  .modal-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h2 { font-size: 1.3rem; }
+  .modal-close {
+    width: 2rem; height: 2rem;
+    border: none; background: var(--bg);
+    border-radius: 50%; cursor: pointer;
+    font-size: 1.2rem; color: var(--text-muted);
+    transition: all 0.2s;
+  }
+  .modal-close:hover { background: var(--border); color: var(--text); }
+
+  .modal-body {
+    padding: 1.5rem;
+    overflow-y: auto;
+    flex: 1;
+  }
+
+  .modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 0.75rem;
+    justify-content: flex-end;
+  }
+
+  .btn {
+    padding: 0.6rem 1.3rem;
+    border-radius: 999px;
+    border: none;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--primary); color: white; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-secondary { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: var(--border); }
+  .btn-danger { background: var(--danger); color: white; }
+  .btn-danger:hover { background: #b91c1c; }
+
+  .form-group {
+    margin-bottom: 1.2rem;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+    color: var(--text);
+  }
+  .form-group input,
+  .form-group textarea,
+  .form-group select {
+    width: 100%;
+    padding: 0.6rem 0.9rem;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    font-size: 0.88rem;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus,
+  .form-group select:focus {
+    outline: none;
+    border-color: var(--primary);
+  }
+  .form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+  }
+
+  .paper-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .paper-item {
+    padding: 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+    transition: all 0.2s;
+  }
+  .paper-item:hover { border-color: var(--primary); background: #f8fafc; }
+
+  .paper-item-info { flex: 1; min-width: 0; }
+  .paper-item-title { font-weight: 700; font-size: 0.92rem; margin-bottom: 0.3rem; }
+  .paper-item-meta { font-size: 0.8rem; color: var(--text-muted); }
+  .paper-item-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-shrink: 0;
+  }
+  .btn-sm {
+    padding: 0.4rem 0.9rem;
+    font-size: 0.8rem;
+    border-radius: 999px;
+  }
+
+  .options-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .option-row {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .option-row input[type="radio"] {
+    width: auto;
+    margin: 0;
+  }
+  .option-row input[type="text"] {
+    flex: 1;
+  }
+  .option-row button {
+    width: 2rem;
+    height: 2rem;
+    border: none;
+    background: var(--danger);
+    color: white;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  .option-row button:hover { background: #b91c1c; }
+
+  .question-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding-left: 1.5rem;
+  }
+
+  .question-item {
+    padding: 0.6rem 0.9rem;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.85rem;
+  }
+  .question-item:hover { background: #f1f5f9; }
+  .question-item-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .question-item-actions {
+    display: flex;
+    gap: 0.4rem;
+    flex-shrink: 0;
+  }
+
+  .collapsible-header {
+    cursor: pointer;
+    user-select: none;
+  }
+  .collapsible-header:hover {
+    opacity: 0.8;
+  }
+  .collapsible-content {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease;
+  }
+  .collapsible-content.open {
+    max-height: 2000px;
+  }
+
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.4rem; }
+    .paper-title { font-size: 0.85rem; }
+    .q-text { font-size: 0.85rem; }
+    .option-btn { font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>📚 의학논문 학습 퀴즈</h1>
+  <p id="header-summary">면역치료 · 표적치료 · 항생제치료 논문 13편 | 총 52문제</p>
+</header>
+
+<div class="stats-bar">
+  <div class="stat-chip"><span class="dot dot-all"></span><span id="stat-total">0 / 52</span> 풀었음</div>
+  <div class="stat-chip"><span class="dot dot-correct"></span><span id="stat-correct">0</span> 정답</div>
+  <div class="stat-chip"><span class="dot dot-wrong"></span><span id="stat-wrong">0</span> 오답</div>
+  <div class="stat-chip"><span class="dot dot-skip"></span><span id="stat-remain">52</span> 남음</div>
+</div>
+
+<div class="controls">
+  <button class="cat-btn active" data-cat="all" onclick="filterCat('all')">전체</button>
+  <button class="cat-btn" data-cat="면역치료논문" onclick="filterCat('면역치료논문')">💉 면역치료</button>
+  <button class="cat-btn" data-cat="표적치료논문" onclick="filterCat('표적치료논문')">🎯 표적치료</button>
+  <button class="cat-btn" data-cat="항생제치료논문" onclick="filterCat('항생제치료논문')">💊 항생제치료</button>
+  <button class="wrong-note-btn" id="wrong-note-btn" onclick="toggleWrongNote()">📝 오답노트</button>
+  <button class="bank-btn" onclick="openBankModal()">🗂️ 문제은행</button>
+  <button class="reset-btn" onclick="resetAll()">↺ 초기화</button>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-bar"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="progress-label"><span>진행률</span><span id="prog-pct">0%</span></div>
+</div>
+
+<div class="papers-grid" id="papers-grid"></div>
+
+<div class="empty-state" id="empty-state">
+  <div class="empty-state-icon">🎉</div>
+  <h3>오답이 없습니다!</h3>
+  <p>모든 문제를 정확하게 풀었습니다.<br>계속 학습을 이어가세요!</p>
+  <button class="retry-btn" onclick="toggleWrongNote()">전체 문제로 돌아가기</button>
+</div>
+
+<!-- 문제은행 관리 모달 -->
+<div class="modal-overlay" id="bank-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🗂️ 문제은행 관리</h2>
+      <button class="modal-close" onclick="closeBankModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div style="display: flex; gap: 0.75rem; margin-bottom: 1.5rem;">
+        <button class="btn btn-primary" onclick="showAddPaperForm()">+ 새 논문 추가</button>
+      </div>
+      <div id="bank-content"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 논문 추가/편집 모달 -->
+<div class="modal-overlay" id="paper-form-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="paper-form-title">새 논문 추가</h2>
+      <button class="modal-close" onclick="closePaperFormModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="paper-form" onsubmit="savePaper(event)">
+        <input type="hidden" id="paper-form-id">
+        <div class="form-group">
+          <label>논문 제목 *</label>
+          <input type="text" id="paper-title" required>
+        </div>
+        <div class="form-group">
+          <label>약물/키워드 정보</label>
+          <input type="text" id="paper-drug" placeholder="예: Nivolumab + Ipilimumab | NSCLC | irAE">
+        </div>
+        <div class="form-group">
+          <label>카테고리 *</label>
+          <select id="paper-cat" required>
+            <option value="면역치료논문">💉 면역치료논문</option>
+            <option value="표적치료논문">🎯 표적치료논문</option>
+            <option value="항생제치료논문">💊 항생제치료논문</option>
+          </select>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closePaperFormModal()">취소</button>
+      <button class="btn btn-primary" onclick="document.getElementById('paper-form').requestSubmit()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 문제 추가/편집 모달 -->
+<div class="modal-overlay" id="question-form-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="question-form-title">새 문제 추가</h2>
+      <button class="modal-close" onclick="closeQuestionFormModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="question-form" onsubmit="saveQuestion(event)">
+        <input type="hidden" id="question-paper-id">
+        <input type="hidden" id="question-index">
+        <div class="form-group">
+          <label>문제 *</label>
+          <textarea id="question-text" required></textarea>
+        </div>
+        <div class="form-group">
+          <label>선택지 (정답을 선택하세요) *</label>
+          <div class="options-editor" id="options-editor"></div>
+          <button type="button" class="btn btn-secondary btn-sm" style="margin-top: 0.5rem;" onclick="addOption()">+ 선택지 추가</button>
+        </div>
+        <div class="form-group">
+          <label>해설 *</label>
+          <textarea id="question-exp" required></textarea>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeQuestionFormModal()">취소</button>
+      <button class="btn btn-primary" onclick="document.getElementById('question-form').requestSubmit()">저장</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const DATA = [
+  {
+    id: 22, cat: "면역치료논문",
+    title: "니볼루맙+이필리무맙 병용 면역치료로 유발된 갑상선 폭풍",
+    drug: "Nivolumab + Ipilimumab | NSCLC | irAE",
+    questions: [
+      {
+        q: "니볼루맙과 이필리무맙 병용요법을 시작한 후 갑상선 폭풍이 발생한 시점은?",
+        opts: ["치료 시작 1주 후", "치료 시작 3주 후", "치료 시작 6주 후", "치료 시작 12주 후", "치료 시작 9주 후"],
+        ans: 1,
+        exp: "이 증례에서 갑상선 폭풍은 니볼루맙+이필리무맙 병용요법 시작 3주 후에 발생하였습니다. 따라서 병용요법 시작 후 3주 이내 갑상선 기능 및 증상 모니터링이 권고됩니다."
+      },
+      {
+        q: "이 환자에서 니볼루맙과 이필리무맙 병용요법의 대상이 된 암 종류는?",
+        opts: ["악성 흑색종", "비소세포 폐암(NSCLC)", "간세포암(HCC)", "위암", "신세포암(RCC)"],
+        ans: 1,
+        exp: "이 환자는 비소세포 폐암(NSCLC) cT4N3M0 stage IIIC로 진단되었으며, PDL-1 발현율이 1% 미만이었고 드라이버 유전자 돌연변이는 없었습니다."
+      },
+      {
+        q: "갑상선 폭풍 발생 위험을 높이는 것으로 알려진 이 환자의 사전 소견은?",
+        opts: ["항핵항체(ANA) 양성", "anti-dsDNA 양성", "항갑상선 항체(TgAb/TPOAb) 양성", "항인지질 항체 양성", "류마티스 인자(RF) 양성"],
+        ans: 2,
+        exp: "항갑상선 글로불린 항체(TgAb) 또는 항갑상선 과산화효소 항체(TPOAb) 양성 환자에서 항-PD-1 치료로 인한 갑상선 기능 이상 위험이 증가합니다. 이 환자는 갑상선 질환 과거력은 없었으나 항갑상선 항체 양성이었습니다."
+      },
+      {
+        q: "이필리무맙(Ipilimumab)의 작용기전은?",
+        opts: ["PD-1 차단 항체", "PD-L1 차단 항체", "CTLA-4 차단 항체", "BCMA 표적 이중특이성 항체", "LAG-3 차단 항체"],
+        ans: 2,
+        exp: "이필리무맙은 세포독성 T림프구 관련 항원 4(CTLA-4)에 결합하는 단클론항체입니다. 니볼루맙은 PD-1 차단 항체이며, 두 약제 병용 시 irAE 발생률이 증가합니다."
+      },
+      {
+        q: "갑상선 폭풍(Thyroid storm)의 주요 임상 증상이 아닌 것은?",
+        opts: ["고열(>39°C)", "빈맥(심박수 >140회/분)", "의식 저하", "저혈압", "오심/구토"],
+        ans: 3,
+        exp: "갑상선 폭풍은 고열, 빈맥, 의식 저하, 오심/구토를 동반하는 생명을 위협하는 응급 상황입니다. 일반적으로 고혈압이 나타나며, 저혈압은 후기 쇼크 상태에서 나타날 수 있습니다."
+      },
+      {
+        q: "면역관련 갑상선 기능 이상(irAE thyroid dysfunction)의 치료로 적절하지 않은 것은?",
+        opts: ["갑상선기능저하증 시 레보티록신(levothyroxine) 투여", "갑상선기능항진증 시 베타차단제 사용", "중증 갑상선 폭풍 시 고용량 스테로이드", "갑상선기능항진증 시 방사성 요오드 치료", "지지적 치료 및 수액 보충"],
+        ans: 3,
+        exp: "면역관련 갑상선기능항진증은 대부분 일시적이며, 베타차단제와 증상 완화 치료가 우선입니다. 방사성 요오드 치료는 자가면역 갑상선 질환(그레이브스병)에 사용되며, irAE에는 권장되지 않습니다."
+      },
+      {
+        q: "니볼루맙+이필리무맙 병용요법의 임상적 장점으로 올바른 것은?",
+        opts: [
+          "irAE 발생률이 단독요법보다 낮다",
+          "PD-L1 음성 환자에서도 항종양 효과를 기대할 수 있다",
+          "갑상선 기능 모니터링이 불필요하다",
+          "단독요법보다 치료 비용이 저렴하다",
+          "심혈관계 부작용이 없다"
+        ],
+        ans: 1,
+        exp: "니볼루맙+이필리무맙 병용요법은 PD-L1 발현율이 낮거나 음성인 환자에서도 항종양 효과를 나타낼 수 있습니다. 다만 irAE 발생률은 단독요법보다 높으며, 면밀한 모니터링이 필요합니다."
+      }
+    ]
+  },
+  {
+    id: 23, cat: "면역치료논문",
+    title: "아테졸리주맙+베바시주맙 치료 후 발생한 종양용해증후군(TLS) — HCC",
+    drug: "Atezolizumab + Bevacizumab | HCC | TLS",
+    questions: [
+      {
+        q: "아테졸리주맙+베바시주맙 첫 투여 후 종양용해증후군(TLS) 증상이 급격히 악화된 시점은?",
+        opts: ["투여 1일 후", "투여 2~3일 후", "투여 1주 후", "투여 1개월 후", "투여 2주 후"],
+        ans: 1,
+        exp: "이 환자는 첫 투여 2일 후 발열과 빈맥이 발생했으며, 3일째에 순환쇼크로 급격히 악화되었습니다. TLS는 고형암에서는 매우 드물지만, 종양 부담이 높은 HCC에서 강력한 면역-항혈관 치료 후 발생 가능합니다."
+      },
+      {
+        q: "Cairo-Bishop 기준에 따른 TLS 진단 항목에 포함되지 않는 것은?",
+        opts: ["고요산혈증(Hyperuricemia)", "고인산혈증(Hyperphosphatemia)", "저칼슘혈증(Hypocalcemia)", "고나트륨혈증(Hypernatremia)", "저마그네슘혈증(Hypomagnesemia)"],
+        ans: 3,
+        exp: "Cairo-Bishop 기준의 TLS 진단 항목: 고요산혈증(≥8 mg/dL), 고인산혈증(≥4.5 mg/dL, 성인), 고칼륨혈증(≥6 mmol/L), 저칼슘혈증(≤7 mg/dL)입니다. 고나트륨혈증은 TLS 기준에 포함되지 않습니다."
+      },
+      {
+        q: "이 HCC 환자의 고위험 임상 특성으로 가장 적절한 것은?",
+        opts: [
+          "만성 C형 간염 + 소형 단발성 종괴",
+          "만성 B형 간염 + 주문맥 침범(Vp4)을 동반한 대형 종괴",
+          "알코올성 간경변 + 소결절 다발성 HCC",
+          "자가면역 간염 + 양측 엽 침범",
+          "비알코올성 지방간 + 간내 담관암 동반"
+        ],
+        ans: 1,
+        exp: "65세 남성으로 만성 B형 간염 배경의 대형 HCC(주문맥 침범, Vp4)가 있었으며, 기저 장기 기능은 비교적 보존된 상태였습니다. 높은 종양 부담과 혈관 침범이 TLS 고위험 인자였습니다."
+      },
+      {
+        q: "이 환자의 최종 임상 결과는?",
+        opts: [
+          "완전 회복 후 항암치료 재개",
+          "부분 반응 후 유지요법으로 전환",
+          "다장기부전으로 투여 8일 이내 사망",
+          "혈액투석 후 신기능 완전 회복",
+          "급성 신부전으로 일시적 투석 후 회복"
+        ],
+        ans: 2,
+        exp: "적극적인 수액 소생술 및 혈액투석에도 불구하고, 환자는 아테졸리주맙+베바시주맙 투여 후 8일 이내에 다장기부전으로 사망하였습니다."
+      },
+      {
+        q: "TLS 예방을 위한 적절한 조치가 아닌 것은?",
+        opts: [
+          "적극적 수액 공급(2.5-3L/day)",
+          "Allopurinol 또는 Rasburicase 투여",
+          "수액 제한 및 이뇨제 투여",
+          "전해질 및 신기능 모니터링",
+          "고위험 환자 선별 및 예방적 투석 준비"
+        ],
+        ans: 2,
+        exp: "TLS 예방의 핵심은 적극적 수액 공급(2.5-3L/day 이상)입니다. 수액 제한은 오히려 TLS를 악화시킬 수 있으며, 요산 저하제(allopurinol, rasburicase)와 함께 충분한 수분 공급이 필요합니다."
+      },
+      {
+        q: "아테졸리주맙(Atezolizumab)의 작용기전은?",
+        opts: ["PD-1 차단 항체", "PD-L1 차단 항체", "CTLA-4 차단 항체", "VEGF 차단 항체", "HER2 표적 항체"],
+        ans: 1,
+        exp: "아테졸리주맙은 PD-L1(Programmed Death-Ligand 1)에 결합하는 단클론항체입니다. 베바시주맙은 VEGF 차단 항체이며, 두 약제 병용은 HCC의 1차 치료로 승인되었습니다."
+      },
+      {
+        q: "고형암에서 TLS 발생 위험을 높이는 요인이 아닌 것은?",
+        opts: [
+          "높은 종양 부담(large tumor burden)",
+          "빠른 종양 증식률",
+          "높은 LDH 수치",
+          "신기능 저하",
+          "종양 PDL-1 발현율 1% 미만"
+        ],
+        ans: 4,
+        exp: "TLS 위험 인자는 높은 종양 부담, 빠른 증식률, 높은 LDH, 신기능 저하, 높은 요산/인산 수치 등입니다. PD-L1 발현율은 면역치료 반응 예측에 사용되지만 TLS 위험 인자는 아닙니다."
+      },
+      {
+        q: "HCC에서 아테졸리주맙+베바시주맙 병용요법의 적응증으로 올바른 것은?",
+        opts: [
+          "Child-Pugh C 등급 진행성 간경변 환자",
+          "활동성 B형/C형 간염이 조절되지 않는 환자",
+          "절제 불가능 또는 전이성 HCC 1차 치료",
+          "간이식 후 재발한 HCC",
+          "Child-Pugh A 등급에서만 사용 가능"
+        ],
+        ans: 2,
+        exp: "아테졸리주맙+베바시주맙은 절제 불가능 또는 전이성 HCC의 1차 치료로 승인되었습니다. Child-Pugh A 또는 선별된 B 등급 환자가 대상이며, C 등급이나 조절되지 않는 활동성 간염 환자는 제외됩니다."
+      }
+    ]
+  },
+  {
+    id: 24, cat: "면역치료논문",
+    title: "펨브롤리주맙 유발 당뇨병성 케톤산증(DKA) — 위암 환자",
+    drug: "Pembrolizumab | Gastric Cancer | DKA",
+    questions: [
+      {
+        q: "이 증례에서 펨브롤리주맙 유발 DKA의 가장 특징적인 실험실 소견은?",
+        opts: [
+          "고 C-펩티드 + 양성 GAD 항체",
+          "저 C-펩티드 + 음성 자가항체(GAD, 인슐린, ICA 등)",
+          "정상 C-펩티드 + 음성 자가항체",
+          "고 C-펩티드 + 음성 자가항체",
+          "저 C-펩티드 + 양성 anti-ZnT8 항체"
+        ],
+        ans: 1,
+        exp: "펨브롤리주맙 유발 DKA는 내인성 인슐린 분비 감소를 반영하는 저 C-펩티드와 함께 1형 당뇨병에서 흔한 자가항체(anti-GAD, anti-insulin, anti-ICA)가 음성인 것이 특징입니다. 이는 면역관련 기전에 의한 췌장 베타세포 파괴를 시사합니다."
+      },
+      {
+        q: "펨브롤리주맙(Pembrolizumab)의 작용기전은?",
+        opts: ["CTLA-4 차단 항체", "PD-1 차단 IgG4 단클론항체", "BCMA 표적 항체", "HER2 표적 항체", "TIM-3 차단 항체"],
+        ans: 1,
+        exp: "펨브롤리주맙은 IgG4 카파 아이소형의 PD-1 차단 단클론항체로, 종양세포의 PD-L1 발현을 차단하여 T세포 활성화를 촉진합니다."
+      },
+      {
+        q: "이 87세 여성 환자는 몇 사이클의 펨브롤리주맙 투여 후 DKA가 발생했는가?",
+        opts: ["1사이클", "3사이클", "6사이클", "12사이클", "2사이클"],
+        ans: 0,
+        exp: "이 환자는 단 1사이클의 펨브롤리주맙 투여 후 DKA가 발생하였습니다. 이는 면역관련 이상반응이 첫 투여 후에도 급격히 나타날 수 있음을 보여줍니다."
+      },
+      {
+        q: "면역관련 이상반응(irAE) 중 DKA(당뇨병) 발생률로 보고된 범위는?",
+        opts: ["5~10%", "2~4%", "0.3~1.3%", "10~15%", "15~20%"],
+        ans: 2,
+        exp: "DKA를 포함한 면역관련 내분비 이상반응(당뇨)의 발생률은 최신 체계적 문헌고찰 기준 약 0.3~1.3%로 비교적 드물지만, 즉각적인 인슐린 치료가 필요한 생명 위협적 상황이 될 수 있습니다."
+      },
+      {
+        q: "당뇨병성 케톤산증(DKA)의 진단 기준에 포함되지 않는 것은?",
+        opts: [
+          "혈당 ≥250 mg/dL",
+          "동맥혈 pH <7.3",
+          "혈청 중탄산염 <18 mEq/L",
+          "혈청 케톤체 양성",
+          "혈청 C-펩티드 ≥3.0 ng/mL"
+        ],
+        ans: 4,
+        exp: "DKA 진단 기준: 고혈당(≥250 mg/dL), 대사성 산증(pH <7.3, HCO3 <18 mEq/L), 케톤혈증/케톤뇨증입니다. 낮은 C-펩티드는 인슐린 분비 저하를 나타내지만 DKA 진단 기준은 아닙니다."
+      },
+      {
+        q: "면역관련 1형 당뇨병 발생 후 펨브롤리주맙 치료 지속에 대한 권고는?",
+        opts: [
+          "즉시 영구 중단",
+          "인슐린 치료 시작 후 재개 가능",
+          "고용량 스테로이드 투여 후 재개",
+          "경구 혈당강하제로 조절 가능할 때까지 중단",
+          "DKA 해소 후에도 영구 중단"
+        ],
+        ans: 1,
+        exp: "면역관련 1형 당뇨병(irAE diabetes)이 발생해도 인슐린 치료로 혈당이 안정되면 면역항암제를 재개할 수 있습니다. 당뇨병은 비가역적이지만 인슐린 치료로 관리 가능하므로 치료 중단이 필수는 아닙니다."
+      },
+      {
+        q: "펨브롤리주맙 유발 DKA의 임상적 특징으로 올바른 것은?",
+        opts: [
+          "발병까지 보통 1년 이상 소요",
+          "자가항체(GAD, ICA) 양성률이 높다",
+          "급격한 발병과 빠른 베타세포 파괴가 특징",
+          "경구 혈당강하제만으로 조절 가능",
+          "대부분 가역적이며 인슐린 중단 가능"
+        ],
+        ans: 2,
+        exp: "면역항암제 유발 DKA는 급격한 발병(수주~수개월)과 빠른 베타세포 파괴가 특징이며, 자가항체는 대부분 음성입니다. 비가역적이므로 평생 인슐린 치료가 필요합니다."
+      }
+    ]
+  },
+  {
+    id: 25, cat: "면역치료논문",
+    title: "CNS 침범 다발성 골수종에서 Teclistamab 사용 증례",
+    drug: "Teclistamab (BiTE) | Multiple Myeloma CNS | BCMA×CD3",
+    questions: [
+      {
+        q: "Teclistamab의 작용기전으로 올바른 것은?",
+        opts: [
+          "항-CD20 단클론항체",
+          "BCMA와 CD3를 동시 표적하는 이중특이성 T세포 관여자(BiTE)",
+          "PD-1 차단 항체",
+          "ALK 티로신 키나제 억제제",
+          "CD38 표적 단클론항체"
+        ],
+        ans: 1,
+        exp: "Teclistamab은 B세포 성숙 항원(BCMA)과 T세포의 CD3를 동시에 결합하는 이중특이성 T세포 관여자(BiTE)입니다. BCMA는 골수종 세포에 고도로 발현되며, CD3를 통한 T세포 활성화로 골수종 세포를 사멸시킵니다."
+      },
+      {
+        q: "MajesTEC-1 임상시험에서 teclistamab의 전체 반응률(ORR)은?",
+        opts: ["약 35%", "약 50%", "약 63%", "약 80%", "약 75%"],
+        ans: 2,
+        exp: "MajesTEC-1 임상시험(비무작위 1/2상)에서 teclistamab은 표준 PI, IMiD, 항-CD38 단클론항체 이후 진행한 다중 치료 경험 환자에서 약 63%의 전체 반응률(ORR)을 달성하였습니다."
+      },
+      {
+        q: "이 증례 환자에서 확인된 고위험 세포유전학 이상은?",
+        opts: [
+          "t(4;14) 및 del(13q)",
+          "1q 증폭 및 17p 결실",
+          "t(11;14) 및 del(1p)",
+          "t(14;16) 및 IGH 재배열",
+          "t(8;14) 및 MYC 재배열"
+        ],
+        ans: 1,
+        exp: "이 환자의 세포유전학 검사에서 1q 증폭(고위험 인자)과 17p 결실(p53 소실, 극고위험 인자)이 확인되었습니다. 이러한 이상은 다발성 골수종의 불량한 예후와 관련됩니다."
+      },
+      {
+        q: "Teclistamab 2사이클 투여 후 이 환자에서 관찰된 결과는?",
+        opts: [
+          "방사선학적·기능적 호전 모두 확인",
+          "방사선학적 호전 확인, 기능적 회복은 없었음",
+          "기능적 회복만 확인, 방사선학적 호전 없음",
+          "방사선학적·기능적 호전 모두 없었음",
+          "방사선학적·기능적 호전 및 완전 관해(CR) 달성"
+        ],
+        ans: 1,
+        exp: "MRI에서 소뇌 결절성 및 뇌구 조영증강이 소실되는 방사선학적 호전은 확인되었으나, 기능적 회복은 없었으며 감염 합병증으로 3사이클 후 치료가 중단되었습니다. CNS 침범 MM에서 BiTE의 생물학적 가능성을 보여주지만 기능 회복 전 조기 개입이 중요합니다."
+      },
+      {
+        q: "다발성 골수종의 CNS 침범 빈도는?",
+        opts: ["0.5~1%", "5~10%", "15~20%", "25~30%", "35~40%"],
+        ans: 0,
+        exp: "다발성 골수종의 CNS 침범은 매우 드물며 약 0.5~1%에서 발생합니다. 발생 시 예후가 매우 불량하며 중앙 생존기간이 수개월에 불과합니다."
+      },
+      {
+        q: "Teclistamab의 주요 부작용이 아닌 것은?",
+        opts: [
+          "사이토카인 방출 증후군(CRS)",
+          "감염(특히 저감마글로불린혈증)",
+          "신경독성(ICANS)",
+          "간질성 폐질환(ILD)",
+          "혈소판 감소증"
+        ],
+        ans: 3,
+        exp: "Teclistamab의 주요 부작용은 CRS(사이토카인 방출 증후군), 감염, 신경독성(ICANS), 혈구 감소증입니다. ILD는 BiTE 치료의 특징적인 부작용이 아닙니다."
+      },
+      {
+        q: "BCMA(B-cell maturation antigen)에 대한 설명으로 올바른 것은?",
+        opts: [
+          "T세포에 고도로 발현되는 표면 항원",
+          "골수종 세포에 거의 보편적으로 발현",
+          "정상 조혈 줄기세포에 높게 발현",
+          "림프종에서만 발현되고 골수종에서는 발현되지 않음",
+          "고형암의 주요 표적 항원"
+        ],
+        ans: 1,
+        exp: "BCMA는 형질세포와 골수종 세포에 거의 보편적으로 발현되며, 정상 조직에서는 제한적으로 발현되어 골수종의 이상적인 치료 표적입니다."
+      },
+      {
+        q: "BiTE(이중특이성 T세포 관여자)의 작용 기전으로 올바른 것은?",
+        opts: [
+          "종양 세포의 직접적인 세포독성",
+          "종양 세포와 T세포를 동시에 결합하여 T세포 활성화 유도",
+          "B세포의 항체 생산 촉진",
+          "자연살해세포(NK cell)의 활성화",
+          "면역관문 차단을 통한 T세포 활성화"
+        ],
+        ans: 1,
+        exp: "BiTE는 종양 항원(BCMA)과 T세포 표면 항원(CD3)을 동시에 결합하여 T세포를 종양 세포 근처로 끌어들이고 활성화시켜 종양 세포를 사멸시킵니다."
+      }
+    ]
+  },
+  {
+    id: 18, cat: "표적치료논문",
+    title: "오시머티닙 유발 중증 간질성 폐질환(DI-ILD) 후 성공적 재투여",
+    drug: "Osimertinib (3세대 EGFR-TKI) | NSCLC EGFR+ | DI-ILD",
+    questions: [
+      {
+        q: "오시머티닙(Osimertinib)은 주로 어떤 유전자 변이를 가진 NSCLC에 사용하는가?",
+        opts: ["ALK 재배열", "KRAS G12C 돌연변이", "EGFR 돌연변이", "ROS1 재배열", "MET 엑손 14 변이"],
+        ans: 2,
+        exp: "오시머티닙은 3세대 비가역적 EGFR-TKI로, EGFR 돌연변이(exon 19 결실, exon 21 L858R 등) 양성 진행성 NSCLC의 1차 표준요법입니다. 이 환자는 EGFR exon 19 결실(E19del) 돌연변이를 보유하였습니다."
+      },
+      {
+        q: "이 환자에서 오시머티닙 투여 후 DI-ILD가 발생한 시기는?",
+        opts: ["시작 1주 이내", "시작 4주 후", "시작 3개월 후", "시작 6개월 후", "시작 2주 후"],
+        ans: 0,
+        exp: "이 환자는 오시머티닙 시작 1주(7일) 만에 급격한 호흡곤란과 급성 저산소성 호흡부전이 발생하였습니다. 이는 매우 이른 시기의 발현으로, DI-ILD는 초기 몇 주 내에도 발생할 수 있음을 강조합니다."
+      },
+      {
+        q: "TAPO(Transient Asymptomatic Pulmonary Opacities)의 임상적 의미로 가장 적절한 것은?",
+        opts: [
+          "항상 항생제 치료가 필요한 감염성 폐렴을 의미한다",
+          "DI-ILD나 감염으로 오인되어 불필요한 항생제 사용 또는 치료 조기 중단을 유발할 수 있다",
+          "오시머티닙을 즉시 영구 중단해야 하는 신호이다",
+          "항암 치료 효과가 없음을 나타내는 지표이다",
+          "악성 폐 침범의 방사선학적 소견이다"
+        ],
+        ans: 1,
+        exp: "TAPO는 오시머티닙 사용과 관련된 양성 방사선학적 소견으로, 증상 없이 폐 음영이 나타납니다. 감염성 폐렴이나 DI-ILD로 오인될 경우 불필요한 항생제 과잉 투여 또는 오시머티닙 조기 중단으로 이어질 수 있어 감별이 중요합니다."
+      },
+      {
+        q: "DI-ILD 완전 해소 후 오시머티닙 재투여 결과는?",
+        opts: [
+          "재투여 후 즉각 DI-ILD 재발",
+          "재투여 후 항암 효과 없음",
+          "재투여 성공 및 항암 반응 유지",
+          "폐 방사선 소견은 호전되었으나 항암 효과 없음",
+          "재투여 후 경미한 DI-ILD 재발로 용량 감량 필요"
+        ],
+        ans: 2,
+        exp: "이 환자는 고용량 코르티코스테로이드 치료 후 6주 만에 폐 소견이 완전 해소되었으며, 오시머티닙 재투여 후 항암 반응이 지속되었습니다. 이 증례는 선별된 환자에서 grade IV DI-ILD 이후에도 재투여가 가능함을 시사합니다."
+      },
+      {
+        q: "EGFR-TKI 유발 ILD의 CTCAE 등급 분류에서 Grade 3에 해당하는 것은?",
+        opts: [
+          "무증상, 우연히 발견된 방사선학적 소견",
+          "경미한 증상, 일상생활에 지장 없음",
+          "증상 있음, 산소 치료 필요, 일상활동 제한",
+          "생명을 위협하는 호흡부전, 기계 환기 필요",
+          "사망"
+        ],
+        ans: 2,
+        exp: "Grade 3 ILD: 증상이 있으며 산소 치료가 필요하고 일상 활동이 제한됩니다. Grade 4는 기계 환기가 필요한 생명 위협적 상황, Grade 5는 사망입니다."
+      },
+      {
+        q: "오시머티닙의 EGFR T790M 돌연변이에 대한 특성은?",
+        opts: [
+          "1세대 TKI와 동일한 효과",
+          "T790M은 1/2세대 TKI 내성 기전이나 오시머티닙은 효과적",
+          "T790M에는 효과 없음",
+          "ALK 재배열에 효과적",
+          "KRAS 돌연변이에 효과적"
+        ],
+        ans: 1,
+        exp: "EGFR T790M 돌연변이는 1/2세대 EGFR-TKI(게피티닙, 에를로티닙)의 주요 획득 내성 기전입니다. 오시머티닙은 3세대 TKI로 T790M 돌연변이에도 효과적입니다."
+      },
+      {
+        q: "DI-ILD 발생 시 초기 치료로 가장 적절한 것은?",
+        opts: [
+          "항생제 단독 투여 후 경과 관찰",
+          "원인 약물 즉시 중단 + 고용량 코르티코스테로이드",
+          "원인 약물 용량 감량 + 저용량 스테로이드",
+          "원인 약물 유지하면서 기관지 확장제 투여",
+          "즉시 기계 환기 시작"
+        ],
+        ans: 1,
+        exp: "DI-ILD 발생 시 원인 약물을 즉시 중단하고 고용량 코르티코스테로이드(메틸프레드니솔론 1-2 mg/kg 또는 동등)를 투여합니다. 중증도에 따라 산소 치료 또는 기계 환기가 필요할 수 있습니다."
+      }
+    ]
+  },
+  {
+    id: 19, cat: "표적치료논문",
+    title: "소토라십 간독성 후 아다그라십으로의 전환 — KRAS G12C 변이 NSCLC",
+    drug: "Sotorasib → Adagrasib | NSCLC KRAS G12C | 간독성",
+    questions: [
+      {
+        q: "소토라십(Sotorasib)과 아다그라십(Adagrasib)이 공통으로 표적하는 돌연변이는?",
+        opts: ["EGFR exon 19 결실", "ALK 재배열", "KRAS G12C", "ROS1 재배열", "BRAF V600E 돌연변이"],
+        ans: 2,
+        exp: "소토라십과 아다그라십은 모두 FDA 승인을 받은 KRAS G12C 선택적 억제제입니다. KRAS G12C는 비소세포 폐암의 약 13%, 대장암의 약 3%에서 발견됩니다."
+      },
+      {
+        q: "이 환자에서 소토라십으로 인한 간독성이 발생한 시기는?",
+        opts: ["소토라십 시작 2주 후", "소토라십 시작 6주 후", "소토라십 시작 3개월 후", "소토라십 시작 6개월 후", "소토라십 시작 1개월 후"],
+        ans: 1,
+        exp: "이 환자는 소토라십 960 mg/일 시작 약 6주 후 AST 356 U/L, ALT 518 U/L의 유의한 간효소 상승이 발생하였습니다. 소토라십의 ALT/AST 상승은 치료 관련 부작용으로 최대 15%에서 발생합니다."
+      },
+      {
+        q: "ICI(면역관문억제제) 선행 치료 후 소토라십 간독성 위험이 가장 높은 시기는?",
+        opts: [
+          "ICI 중단 후 30일 이내",
+          "ICI 중단 후 90일 이내",
+          "ICI 중단 후 6개월 이내",
+          "ICI 중단 후 1년 이내",
+          "ICI 중단 후 2년 이내"
+        ],
+        ans: 1,
+        exp: "후향적 데이터에 따르면 ICI 중단 후 90일 이내에 소토라십을 시작할 경우 간독성 위험이 가장 높습니다. 이 환자는 항암면역화학요법 중단 약 6주 후 소토라십을 시작하였습니다."
+      },
+      {
+        q: "이 환자에서 아다그라십 투여 중 새롭게 보고된 이전에 알려지지 않은 부작용은?",
+        opts: ["급성 신부전", "광유발성 피부 과색소침착", "갑상선기능저하증", "면역관련 폐렴", "중증 간독성"],
+        ans: 1,
+        exp: "이 증례에서 아다그라십 투여 중 광유발성 피부 과색소침착(photo-induced skin hyperpigmentation)이 관찰되었으며, 이는 이전에 보고되지 않은 새로운 부작용으로 기술되었습니다."
+      },
+      {
+        q: "KRAS G12C 돌연변이의 NSCLC에서의 빈도는?",
+        opts: ["약 3%", "약 8%", "약 13%", "약 25%", "약 40%"],
+        ans: 2,
+        exp: "KRAS G12C 돌연변이는 NSCLC의 약 13%, 대장암의 약 3%에서 발견됩니다. KRAS는 NSCLC에서 가장 흔한 온코진 돌연변이 중 하나입니다."
+      },
+      {
+        q: "소토라십과 아다그라십의 주요 차이점으로 올바른 것은?",
+        opts: [
+          "소토라십은 비가역적, 아다그라십은 가역적 억제제",
+          "아다그라십은 CNS 침투가 더 우수",
+          "소토라십은 경구 투여, 아다그라십은 정맥 투여",
+          "아다그라십은 KRAS G12D에 효과적",
+          "소토라십은 간독성이 없음"
+        ],
+        ans: 1,
+        exp: "아다그라십(Adagrasib)은 소토라십에 비해 CNS 침투가 우수하여 뇌전이 환자에서도 효과를 보일 수 있습니다. 두 약제 모두 경구 투여되며 KRAS G12C에 선택적입니다."
+      },
+      {
+        q: "KRAS G12C 억제제 치료 전 권장되는 검사가 아닌 것은?",
+        opts: [
+          "간기능 검사(AST, ALT, 빌리루빈)",
+          "심전도(QTc 측정)",
+          "KRAS G12C 돌연변이 확인",
+          "PD-L1 발현율 검사",
+          "신기능 검사"
+        ],
+        ans: 3,
+        exp: "KRAS G12C 억제제 치료 전 KRAS G12C 돌연변이 확인, 간/신기능 검사, QTc 연장 위험 평가가 필요합니다. PD-L1 발현은 면역치료 반응 예측에 사용되며 KRAS 억제제 치료와는 직접적 관련이 없습니다."
+      }
+    ]
+  },
+  {
+    id: 20, cat: "표적치료논문",
+    title: "트라스투주맙 데룩스테칸(T-DXd) 유발 ILD 후 성공적 재투여 — 유방암",
+    drug: "Trastuzumab Deruxtecan (T-DXd) | HER2+ Breast Cancer | ILD",
+    questions: [
+      {
+        q: "트라스투주맙 데룩스테칸(T-DXd)의 주요 적응증은?",
+        opts: [
+          "EGFR 양성 비소세포 폐암",
+          "KRAS G12C 양성 비소세포 폐암",
+          "HER2 양성 진행성 유방암",
+          "ALK 양성 비소세포 폐암",
+          "HER2 양성 위암"
+        ],
+        ans: 2,
+        exp: "T-DXd(트라스투주맙 데룩스테칸)는 HER2(ERBB2)를 표적하는 항체-약물 복합체(ADC)로, HER2 양성 및 HER2 저발현 진행성 유방암 치료에 승인되어 있습니다."
+      },
+      {
+        q: "현재 가이드라인에서 T-DXd 영구 중단을 권고하는 ILD의 CTCAE 등급은?",
+        opts: ["1등급 이상", "2등급 이상", "3등급 이상", "4등급 이상", "5등급(치명적) 이상"],
+        ans: 1,
+        exp: "현행 가이드라인 및 처방 요약은 CTCAE 2등급 이상(증상 있는 ILD, 일상활동 제한 또는 의학적 개입 필요) 발생 시 T-DXd 영구 중단을 권고합니다. 이 증례는 2등급 ILD 해소 후 재투여가 가능함을 보여주는 예외 사례입니다."
+      },
+      {
+        q: "T-DXd 유발 ILD의 병태생리에서 deruxtecan 표적 비의존성 흡수로 손상이 발생하는 것은?",
+        opts: ["간세포", "신경세포", "폐 면역세포", "위장관 상피세포", "심근세포"],
+        ans: 2,
+        exp: "T-DXd의 세포독성 페이로드(deruxtecan)가 HER2 표적과 무관하게 폐 면역세포에 흡수되어 폐포 손상을 일으키는 것이 제안된 ILD 병태생리입니다. 이는 HER2 발현과 무관하게 ILD가 발생할 수 있음을 의미합니다."
+      },
+      {
+        q: "이 증례에서 T-DXd 재투여 시 적용한 전략은?",
+        opts: [
+          "기존과 동일한 용량으로 재투여",
+          "용량을 2배 증량하여 재투여",
+          "최저 등록 용량 + 저용량 스테로이드 병용 재투여",
+          "스테로이드 없이 최저 용량으로만 재투여",
+          "격주 투여 간격으로 재투여"
+        ],
+        ans: 2,
+        exp: "ILD 완전 해소 후 환자와의 공유 의사결정을 통해 최저 등록 용량의 T-DXd에 저용량 스테로이드를 병용하여 재투여하였습니다. ILD 재발 없이 임상적·방사선학적 반응이 확인되었습니다."
+      },
+      {
+        q: "항체-약물 복합체(ADC)의 구성 요소가 아닌 것은?",
+        opts: ["단클론항체", "세포독성 페이로드", "링커", "면역관문 억제제", "표적 항원"],
+        ans: 3,
+        exp: "ADC는 종양 표적 항원에 결합하는 단클론항체, 세포독성 페이로드(화학요법제), 둘을 연결하는 링커로 구성됩니다. 면역관문 억제제는 ADC의 구성요소가 아닙니다."
+      },
+      {
+        q: "T-DXd의 HER2 저발현(HER2-low) 유방암에서의 승인 근거가 된 임상시험은?",
+        opts: ["DESTINY-Breast01", "DESTINY-Breast02", "DESTINY-Breast03", "DESTINY-Breast04", "DESTINY-Breast05"],
+        ans: 3,
+        exp: "DESTINY-Breast04 임상시험에서 T-DXd는 HER2 저발현(IHC 1+ 또는 IHC 2+/ISH-) 전이성 유방암 환자에서 화학요법 대비 우월한 효과를 입증하여 이 적응증에 승인되었습니다."
+      },
+      {
+        q: "T-DXd 유발 ILD 모니터링을 위한 권장 사항이 아닌 것은?",
+        opts: [
+          "치료 전 기저 폐 CT 촬영",
+          "치료 중 정기적 증상 문진(호흡곤란, 기침)",
+          "매 투여 전 혈청 KL-6 또는 SP-D 측정",
+          "의심 증상 발생 시 즉시 고해상도 CT",
+          "무증상 환자에서 매달 폐 CT 촬영"
+        ],
+        ans: 4,
+        exp: "T-DXd ILD 모니터링: 기저 CT, 증상 문진, 혈청 바이오마커 측정(KL-6, SP-D), 의심 시 CT 촬영이 권장됩니다. 무증상 환자에서 매달 CT는 과도하며 필수 권장사항이 아닙니다."
+      }
+    ]
+  },
+  {
+    id: 21, cat: "표적치료논문",
+    title: "브리가티닙 유발 중증 폐렴 — EML4-ALK+ 전이성 NSCLC",
+    drug: "Brigatinib (2세대 ALK-TKI) | mNSCLC EML4-ALK+ | 폐렴",
+    questions: [
+      {
+        q: "브리가티닙(Brigatinib)이 표적으로 하는 주요 분자 표적은?",
+        opts: ["EGFR", "KRAS", "ALK(역형성 림프종 키나제)", "BRAF", "MET 엑손 14 변이"],
+        ans: 2,
+        exp: "브리가티닙은 2세대 ALK 티로신 키나제 억제제(TKI)입니다. 1세대 크리조티닙의 내성 돌연변이(게이트키퍼 돌연변이, G1202R)에도 효과가 있으며, 두개내 침범에서도 강력한 효능을 보입니다."
+      },
+      {
+        q: "이 환자에서 브리가티닙 투여 후 중증 폐렴이 발생한 시기는?",
+        opts: ["2일 이내", "2주 후", "1개월 후", "3개월 후", "1주 후"],
+        ans: 0,
+        exp: "이 환자는 브리가티닙 시작 2일 이내에 중증 저산소혈증과 폐렴이 발생하여 기도삽관이 필요하였습니다. 브리가티닙은 ALK TKI 중 폐렴 발생과 가장 강하게 연관된 약제입니다."
+      },
+      {
+        q: "이 환자의 NSCLC에서 확인된 분자생물학적 이상은?",
+        opts: [
+          "EGFR exon 21 L858R 돌연변이",
+          "KRAS G12C 돌연변이",
+          "EML4-ALK 융합 단백질",
+          "ROS1 재배열",
+          "NTRK 융합 단백질"
+        ],
+        ans: 2,
+        exp: "이 환자는 EML4(echinoderm microtubule-associated protein-like 4)-ALK 융합 단백질 양성 전이성 NSCLC로 확진되었습니다. EML4-ALK는 NSCLC에서 가장 흔한 ALK 재배열 유형입니다."
+      },
+      {
+        q: "브리가티닙 중단 및 스테로이드 치료 후 성공적으로 전환한 대체 ALK TKI는?",
+        opts: ["크리조티닙(Crizotinib)", "알렉티닙(Alectinib)", "로라티닙(Lorlatinib)", "세리티닙(Ceritinib)", "엔사르티닙(Ensartinib)"],
+        ans: 1,
+        exp: "브리가티닙 유발 폐렴이 메틸프레드니솔론으로 신속히 호전된 후, 환자는 알렉티닙으로 전환하여 폐렴 재발 없이 종양 반응이 확인되었습니다. 이는 동일 계열 내 다른 ALK TKI로의 전환이 가능함을 시사합니다."
+      },
+      {
+        q: "ALK 양성 NSCLC의 1차 치료로 승인된 ALK TKI가 아닌 것은?",
+        opts: ["알렉티닙(Alectinib)", "브리가티닙(Brigatinib)", "로라티닙(Lorlatinib)", "게피티닙(Gefitinib)", "세리티닙(Ceritinib)"],
+        ans: 3,
+        exp: "게피티닙은 EGFR-TKI이며 ALK 억제 효과가 없습니다. 알렉티닙, 브리가티닙, 로라티닙, 세리티닙은 모두 ALK 양성 NSCLC 1차 치료로 승인된 ALK TKI입니다."
+      },
+      {
+        q: "브리가티닙의 권장 투여 방법은?",
+        opts: [
+          "처음부터 180 mg 1일 1회",
+          "90 mg 1일 1회로 7일간 시작 후 180 mg으로 증량",
+          "60 mg 1일 2회",
+          "180 mg 1일 2회",
+          "매주 증량하여 최대 용량까지"
+        ],
+        ans: 1,
+        exp: "브리가티닙은 90 mg 1일 1회로 7일간 시작한 후 내약성이 확인되면 180 mg 1일 1회로 증량합니다. 이러한 단계적 증량은 초기 폐 부작용을 감소시키기 위함입니다."
+      },
+      {
+        q: "ALK 재배열 검출 방법이 아닌 것은?",
+        opts: [
+          "형광제자리부합법(FISH)",
+          "면역조직화학염색(IHC)",
+          "차세대염기서열분석(NGS)",
+          "역전사 중합효소연쇄반응(RT-PCR)",
+          "혈청 CEA 수치 측정"
+        ],
+        ans: 4,
+        exp: "ALK 재배열 검출 방법: FISH(표준), IHC(스크리닝), NGS, RT-PCR 등이 있습니다. 혈청 CEA는 종양 표지자이며 ALK 재배열 검출 방법이 아닙니다."
+      }
+    ]
+  },
+  {
+    id: 27, cat: "항생제치료논문",
+    title: "간이식 후 카바페넴 내성 A. baumannii(CRAB) 폐렴/패혈증에 Sulbactam-Durlobactam 성공 치료",
+    drug: "Sulbactam-Durlobactam (SUL-DUR) | CRAB | 간이식 후 감염",
+    questions: [
+      {
+        q: "Sulbactam-Durlobactam(SUL-DUR)의 약물 분류는?",
+        opts: [
+          "카바페넴 계열",
+          "베타락탐/베타락타마제 억제제 복합제",
+          "플루오로퀴놀론 계열",
+          "글리코펩티드 계열",
+          "옥사졸리디논 계열"
+        ],
+        ans: 1,
+        exp: "Sulbactam-Durlobactam(SUL-DUR)은 베타락탐(술박탐)과 베타락타마제 억제제(더로박탐)의 복합제입니다. CRAB 감염에 대해 강력한 항균 활성을 보이는 새로운 계열의 항생제입니다."
+      },
+      {
+        q: "이 증례에서 CRAB 감염 진단에 사용되지 않은 검사 방법은?",
+        opts: [
+          "흉부 영상 검사",
+          "기관지경 검사",
+          "메타게노믹 차세대 염기서열 분석(mNGS)",
+          "요추천자(뇌척수액 검사)",
+          "혈청 갈락토만난 검사"
+        ],
+        ans: 3,
+        exp: "진단에는 영상 검사, 기관지경, 메타게노믹 차세대 염기서열 분석(mNGS)이 활용되었습니다. 요추천자는 이 증례의 CRAB 폐렴·패혈증 진단에 사용되지 않았습니다."
+      },
+      {
+        q: "이 환자에서 SUL-DUR과 병용한 약제가 아닌 것은?",
+        opts: ["메로페넴(Meropenem)", "에라바시클린(Eravacycline)", "중화 폴리믹신 B", "반코마이신(Vancomycin)", "티게사이클린(Tigecycline)"],
+        ans: 3,
+        exp: "이 환자는 SUL-DUR (1g/1g, 8시간마다)에 메로페넴, 에라바시클린, 중화 폴리믹신 B를 병용하였습니다. 반코마이신은 이 조합에 포함되지 않았습니다(반코마이신은 그람양성균에 주로 사용)."
+      },
+      {
+        q: "이 환자의 기저 질환과 수술 방법으로 올바른 것은?",
+        opts: [
+          "만성 간염 → 부분 간절제술",
+          "급성 간부전 → 보조 간이식(auxiliary liver transplantation)",
+          "간경변 → 생체 공여자 간이식",
+          "간세포암 → 뇌사자 간이식",
+          "윌슨병 → 뇌사자 전간이식"
+        ],
+        ans: 1,
+        exp: "22세 여성이 급성 간부전으로 보조 간이식(auxiliary liver transplantation)을 받았으며, 수술 후 CRAB 폐렴 및 패혈증이 발생하였습니다. 이는 고위험 면역억제 환자에서 SUL-DUR의 성공적 첫 사용 사례입니다."
+      },
+      {
+        q: "Durlobactam의 약리학적 특성으로 올바른 것은?",
+        opts: [
+          "Class A 베타락타마제만 억제",
+          "Class D(OXA) 베타락타마제를 주로 억제",
+          "MBL(메탈로-베타락타마제)를 억제",
+          "베타락탐 항생제",
+          "플루오로퀴놀론 계열"
+        ],
+        ans: 1,
+        exp: "Durlobactam은 Class D 베타락타마제(OXA-type)를 억제하는 디아자비사이클로옥탄(DBO) 계열의 베타락타마제 억제제입니다. CRAB의 주요 내성 기전인 OXA-23, OXA-24/40을 억제합니다."
+      },
+      {
+        q: "CRAB(카바페넴 내성 A. baumannii) 감염의 치료 옵션이 아닌 것은?",
+        opts: [
+          "Sulbactam-Durlobactam",
+          "Colistin (Polymyxin E)",
+          "Cefiderocol",
+          "Tigecycline",
+          "Ceftriaxone"
+        ],
+        ans: 4,
+        exp: "CRAB 치료 옵션: Sulbactam-Durlobactam, Colistin, Cefiderocol, Tigecycline, 고용량 Ampicillin-Sulbactam 등이 있습니다. Ceftriaxone은 3세대 세팔로스포린으로 CRAB에 효과가 없습니다."
+      },
+      {
+        q: "메타게노믹 차세대 염기서열 분석(mNGS)의 장점이 아닌 것은?",
+        opts: [
+          "배양이 어려운 병원체 검출 가능",
+          "24-48시간 내 결과 확인",
+          "다종 병원체 동시 검출",
+          "항생제 감수성 직접 확인 가능",
+          "바이러스, 세균, 진균 모두 검출"
+        ],
+        ans: 3,
+        exp: "mNGS의 장점: 배양 불필요, 신속한 결과(24-48시간), 다종 병원체 동시 검출, 바이러스/세균/진균 모두 검출 가능. 단점: 항생제 감수성은 직접 확인할 수 없으며, 배양 검사가 여전히 필요합니다."
+      }
+    ]
+  },
+  {
+    id: 28, cat: "항생제치료논문",
+    title: "광범위 내성 A. baumannii(XDR-Ab) 호흡기 감염에 박테리오파지-항생제 병용요법",
+    drug: "Bacteriophage + Polymyxin B/Amikacin/Fosfomycin | XDR A. baumannii",
+    questions: [
+      {
+        q: "이 증례에서 파지(bacteriophage)의 투여 경로는?",
+        opts: ["정맥 주사", "경구 복용", "분무 흡입(nebulized inhalation)", "흉강 내 주입", "기관지 내시경을 통한 직접 주입"],
+        ans: 2,
+        exp: "분무 흡입(nebulized inhalation)을 통해 파지를 직접 기도로 전달하였습니다. 호흡기 감염에서 흡입 파지 요법은 국소 고농도 전달을 가능하게 하여 폐 병변에 직접 작용합니다."
+      },
+      {
+        q: "이 환자에서 파지와 병용한 항생제 조합은?",
+        opts: [
+          "메로페넴 + 반코마이신 + 아지트로마이신",
+          "폴리믹신 B + 아미카신 + 포스포마이신",
+          "콜리스틴 + 리파피센틴 + 세프타지딤",
+          "이미페넴 + 시프로플록사신 + 메트로니다졸",
+          "세피데로콜 + 콜리스틴 + 이미페넴"
+        ],
+        ans: 1,
+        exp: "분무 파지 흡입과 함께 폴리믹신 B, 아미카신, 포스포마이신을 정맥으로 병용 투여하였습니다. 파지-항생제 시너지는 내성 돌연변이 출현 억제와 항균 효능 증대를 목표로 합니다."
+      },
+      {
+        q: "파지-항생제 병용요법의 치료 효과 판정에 사용된 지표가 아닌 것은?",
+        opts: [
+          "객담 배양에서 XDR A. baumannii 소실",
+          "이산화탄소 분압(PCO₂) 감소",
+          "양측 폐 병변 흡수 및 잔류 음영 감소",
+          "혈청 프로칼시토닌의 초기 급격한 상승",
+          "말초 혈액 CD4 T세포 수 회복"
+        ],
+        ans: 3,
+        exp: "치료 성공 지표: 객담 배양에서 XDR A. baumannii 소실, PCO₂ 감소, 양측 폐 병변 흡수, 잔류 음영 감소, 흉막 삼출 감소. 프로칼시토닌의 '초기 상승'은 치료 효과 판정 지표가 아니라 감염 중증도 표시에 해당합니다."
+      },
+      {
+        q: "파지-항생제 병용요법의 이론적 핵심 이점은?",
+        opts: [
+          "치료 비용을 크게 절감한다",
+          "내성 돌연변이 출현 억제 및 항균 시너지 효과",
+          "경구 제형만으로 치료 가능하다",
+          "모든 그람음성균에 동일하게 효과적이다",
+          "광범위 숙주 범위로 모든 내성균에 단독 적용 가능하다"
+        ],
+        ans: 1,
+        exp: "파지-항생제 병용요법(phage-antibiotic synergy)의 핵심 이점은 내성 돌연변이 출현 억제와 항균 효능 증대입니다. 파지만 사용하면 파지 내성 균주가 선별될 수 있으나, 병용 시 이러한 위험을 줄일 수 있습니다."
+      },
+      {
+        q: "박테리오파지의 특성으로 올바른 것은?",
+        opts: [
+          "광범위 항균 스펙트럼",
+          "숙주 특이성(host specificity)이 높음",
+          "인체 세포에도 감염 가능",
+          "열에 매우 안정적",
+          "모든 세균에 동일하게 효과적"
+        ],
+        ans: 1,
+        exp: "박테리오파지는 높은 숙주 특이성을 가지며, 특정 세균 또는 균주에만 감염합니다. 이는 장점(정상 세균총 보존)이자 단점(사전 균주 동정 필요)이 됩니다."
+      },
+      {
+        q: "파지 치료의 한계점이 아닌 것은?",
+        opts: [
+          "좁은 항균 스펙트럼(균주 특이성)",
+          "파지 내성 출현 가능성",
+          "제조 및 품질 관리의 어려움",
+          "인체 면역계에 의한 파지 중화 가능성",
+          "광범위 임상 데이터 부족"
+        ],
+        ans: 2,
+        exp: "나열된 모든 항목이 파지 치료의 한계점입니다. 좁은 스펙트럼, 파지 내성, 제조/품질 관리 어려움, 면역 중화, 임상 데이터 부족 등이 파지 치료 상용화의 장애물입니다."
+      },
+      {
+        q: "XDR(광범위 내성) A. baumannii의 정의로 올바른 것은?",
+        opts: [
+          "1개 항생제 계열에만 감수성",
+          "2개 항생제 계열에만 감수성",
+          "3개 이하 항생제 계열에만 감수성",
+          "모든 항생제에 내성",
+          "카바페넴에만 내성"
+        ],
+        ans: 2,
+        exp: "XDR(Extensively Drug-Resistant)은 3개 이하 항생제 계열에만 감수성을 보이는 경우입니다. MDR(다제내성)은 3개 이상 계열에 내성, PDR(범내성)은 모든 계열에 내성입니다."
+      }
+    ]
+  },
+  {
+    id: 29, cat: "항생제치료논문",
+    title: "모든 베타락탐/베타락타마제억제제 조합에 내성인 K. pneumoniae 균혈증에 CAZ-AVI+ATM",
+    drug: "Ceftazidime-Avibactam + Aztreonam | MBL K. pneumoniae BSI | ICU",
+    questions: [
+      {
+        q: "MBL(메탈로-베타락타마제) 생성균에서 CAZ-AVI + ATM 병용의 이론적 근거는?",
+        opts: [
+          "CAZ-AVI가 MBL을 직접 억제하기 때문이다",
+          "ATM은 MBL에 안정적이고, 아비박탐이 MBL 외 세린 베타락타마제를 억제하여 ATM을 보호한다",
+          "두 약제 모두 MBL을 직접 억제한다",
+          "ATM이 카바페넴 분해효소를 억제하기 때문이다",
+          "CAZ-AVI와 ATM 모두 동일한 기전으로 세포벽 합성을 억제한다"
+        ],
+        ans: 1,
+        exp: "아즈트레오남(ATM)은 MBL에 의해 가수분해되지 않지만 다른 베타락타마제(ESBL, AmpC 등)에 의해 분해됩니다. 아비박탐이 MBL 외 베타락타마제를 억제하여 ATM을 보호함으로써 MBL 생성균에 효과를 발휘하는 것이 병용 근거입니다."
+      },
+      {
+        q: "이 연구의 1차 평가 변수(primary outcome)는?",
+        opts: [
+          "ICU 재원 기간",
+          "항생제 치료 시작 4일째 SOFA 점수 변화",
+          "28일 사망률",
+          "기계 환기 기간",
+          "90일 사망률"
+        ],
+        ans: 1,
+        exp: "1차 평가 변수는 감염 발생 시점부터 항생제 치료 4일째까지의 SOFA(Sequential Organ Failure Assessment) 점수 변화였습니다. SOFA 점수는 장기 기능 악화 또는 호전을 반영하는 중요한 ICU 임상 지표입니다."
+      },
+      {
+        q: "치료 4일째 SOFA 점수가 가장 낮았던(즉, 가장 호전된) 그룹은?",
+        opts: [
+          "CAZ-AVI + ATM 그룹",
+          "이중 카바페넴 요법(DCT) 그룹",
+          "대조군(in vitro 감수성 있는 타 항생제)",
+          "세 그룹 모두 통계적 차이 없음",
+          "세 그룹 모두 통계적으로 유의한 SOFA 호전을 보였음"
+        ],
+        ans: 2,
+        exp: "치료 4일째 SOFA 점수: CAZ-AVI+ATM 8.9 vs DCT 7.4 vs 대조군 6.4 (p=0.045). 대조군이 통계적으로 더 낮은 SOFA 점수를 보였으나, 기계 환기 기간, ICU 재원 기간, 사망률은 세 그룹 간 유의한 차이가 없었습니다."
+      },
+      {
+        q: "이 연구에서 사망의 독립적 예측 인자로 확인된 변수는?",
+        opts: [
+          "연령과 APACHE II 점수",
+          "Charlson 지수와 항생제 종류",
+          "PaO₂/FiO₂ 비율과 젖산(lactate) 수치",
+          "균혈증 원인균과 배양 수",
+          "혈청 크레아티닌과 빌리루빈 수치"
+        ],
+        ans: 2,
+        exp: "생존자 vs 비생존자 비교에서 생존자는 더 낮은 SOFA 점수, 높은 PaO₂/FiO₂ 비율, 높은 혈소판 수, 낮은 젖산 수치를 보였습니다. 다변량 분석에서 PaO₂/FiO₂ 비율과 젖산 수치가 사망의 독립적 예측 인자였습니다. 어떤 항생제 요법도 독립적 생존 관련 인자가 아니었습니다."
+      },
+      {
+        q: "Avibactam(아비박탐)이 억제하는 베타락타마제가 아닌 것은?",
+        opts: [
+          "Class A(KPC, ESBL)",
+          "Class C(AmpC)",
+          "Class D(OXA-48)",
+          "Class B(MBL: NDM, VIM, IMP)",
+          "모두 억제함"
+        ],
+        ans: 3,
+        exp: "Avibactam은 Class A(KPC, ESBL), Class C(AmpC), Class D(OXA-48) 베타락타마제를 억제하지만, Class B(MBL: 메탈로-베타락타마제)는 억제하지 못합니다."
+      },
+      {
+        q: "이중 카바페넴 요법(Double Carbapenem Therapy, DCT)의 구성은?",
+        opts: [
+          "메로페넴 + 이미페넴",
+          "메로페넴 + 에르타페넴",
+          "도리페넴 + 메로페넴",
+          "메로페넴 또는 이미페넴 고용량 단독",
+          "메로페넴 + 반코마이신"
+        ],
+        ans: 1,
+        exp: "이중 카바페넴 요법(DCT)은 메로페넴과 에르타페넴을 병용하는 치료법입니다. 에르타페넴이 카바페네마제에 우선적으로 결합하여 메로페넴이 세균에 작용할 수 있게 합니다."
+      },
+      {
+        q: "MBL(메탈로-베타락타마제)의 종류가 아닌 것은?",
+        opts: ["NDM", "VIM", "IMP", "KPC", "GIM"],
+        ans: 3,
+        exp: "MBL의 주요 종류: NDM(New Delhi), VIM(Verona integron-encoded), IMP(Imipenemase), GIM 등이 있습니다. KPC(K. pneumoniae Carbapenemase)는 Class A 베타락타마제이며 MBL이 아닙니다."
+      }
+    ]
+  },
+  {
+    id: 30, cat: "항생제치료논문",
+    title: "다제내성 P. aeruginosa 골수염에 세피데로콜(Cefiderocol) OPAT 성공 치료",
+    drug: "Cefiderocol | NDM-producing P. aeruginosa | Osteomyelitis OPAT",
+    questions: [
+      {
+        q: "세피데로콜(Cefiderocol)의 약물 분류로 올바른 것은?",
+        opts: ["카바페넴 계열", "사이데로포어-세팔로스포린(Siderophore-Cephalosporin)", "글리코펩티드 계열", "폴리믹신 계열", "모노박탐 계열"],
+        ans: 1,
+        exp: "세피데로콜은 철 수송 기전을 활용하는 사이데로포어-세팔로스포린으로, 박테리아의 철 섭취 경로를 통해 세포 내로 유입됩니다. MBL 생성을 포함한 카바페넴 내성 그람음성균에 효과적입니다."
+      },
+      {
+        q: "이 우크라이나 군인 환자에서 확인된 내성 기전은?",
+        opts: [
+          "ESBL(광범위 스펙트럼 베타락타마제) 생성",
+          "KPC(K. pneumoniae 카바페네마제) 생성",
+          "NDM(뉴델리 메탈로-베타락타마제) 생성 P. aeruginosa",
+          "OXA-48 생성",
+          "IMP(이미페네마제) 생성 P. aeruginosa"
+        ],
+        ans: 2,
+        exp: "이 환자의 골수에서 NDM(New Delhi Metallo-β-lactamase)-생성 Pseudomonas aeruginosa가 확인되었습니다. NDM은 MBL의 일종으로 거의 모든 베타락탐 항생제를 분해하여 치료 옵션이 극히 제한됩니다."
+      },
+      {
+        q: "이 환자에서 퇴원 후 시행한 외래 비경구 항생제 요법(OPAT)의 기간은?",
+        opts: ["14일", "23일", "43일", "63일", "90일"],
+        ans: 3,
+        exp: "입원 기간 23일간 세피데로콜을 투여받은 후, 퇴원하여 PICC 라인을 통해 추가 63일간 OPAT를 시행하였습니다. OPAT는 입원 기간 단축과 환자 삶의 질 향상에 기여합니다."
+      },
+      {
+        q: "뼈 결손 부위에 세피데로콜 분말(4g)을 자가 해면골과 혼합하여 적용할 때 사용된 수술 기구는?",
+        opts: [
+          "초음파 흡인기(Ultrasonic aspirator)",
+          "전기소작기(Electrocautery)",
+          "Reamer-Irrigator-Aspirator(RIA) 시스템",
+          "관절경(Arthroscope)",
+          "회전절삭기(Oscillating saw)"
+        ],
+        ans: 2,
+        exp: "Reamer-Irrigator-Aspirator(RIA) 시스템을 이용하여 경골 수강에서 골수를 채취하였고, 이를 건조 후 세피데로콜 4g과 혼합하여 골 결손 부위에 적용하였습니다. 이는 국소 항생제 전달의 혁신적 접근법입니다."
+      },
+      {
+        q: "세피데로콜의 사이데로포어(Siderophore) 구조의 의의는?",
+        opts: [
+          "간독성 감소",
+          "경구 투여 가능",
+          "철 수송 경로를 통한 세균 내 능동 흡수",
+          "MBL 직접 억제",
+          "그람양성균 커버"
+        ],
+        ans: 2,
+        exp: "세피데로콜은 사이데로포어-세팔로스포린 구조를 가지며, 세균의 철 수송 경로를 '트로이 목마'처럼 이용하여 세균 내로 능동적으로 흡수됩니다. 이로 인해 MBL 생성 균주에도 효과적입니다."
+      },
+      {
+        q: "OPAT(Outpatient Parenteral Antimicrobial Therapy)의 장점이 아닌 것은?",
+        opts: [
+          "입원 기간 단축",
+          "의료 비용 절감",
+          "환자 삶의 질 향상",
+          "원내 감염 위험 감소",
+          "정맥 카테터 관련 합병증 완전 소실"
+        ],
+        ans: 4,
+        exp: "OPAT의 장점: 입원 기간 단축, 비용 절감, 삶의 질 향상, 원내 감염 위험 감소 등이 있습니다. 정맥 카테터(PICC 등)는 여전히 필요하므로 관련 합병증(감염, 혈전) 위험은 남아있습니다."
+      },
+      {
+        q: "골수염 치료 기간으로 일반적으로 권장되는 기간은?",
+        opts: ["1~2주", "2~4주", "4~6주", "6주 이상", "1년 이상"],
+        ans: 3,
+        exp: "골수염은 일반적으로 최소 6주 이상의 항생제 치료가 권장됩니다. 만성 골수염이나 합병증이 있는 경우 더 장기간 치료가 필요할 수 있습니다."
+      }
+    ]
+  },
+  {
+    id: 31, cat: "항생제치료논문",
+    title: "동반질환 감염성 심내막염 환자에서 달바반신(Dalbavancin) 공고 항생제치료",
+    drug: "Dalbavancin | Infective Endocarditis | OPAT 공고 요법",
+    questions: [
+      {
+        q: "달바반신(Dalbavancin)의 약물 분류는?",
+        opts: ["베타락탐 계열", "플루오로퀴놀론 계열", "글리코펩티드 계열", "옥사졸리디논 계열", "테트라사이클린 계열"],
+        ans: 2,
+        exp: "달바반신은 2세대 리포글리코펩티드(lipoglycopeptide) 항생제로 글리코펩티드 계열에 속합니다. 반감기가 약 1주일로 매우 길어 1-2주 간격 투여가 가능하며, 이는 외래 비경구 항생제 요법(OPAT)에 이상적입니다."
+      },
+      {
+        q: "이 연구에서 감염성 심내막염의 가장 흔한 원인균은?",
+        opts: [
+          "Streptococcus viridans",
+          "Staphylococcus aureus",
+          "Enterococcus spp.",
+          "Candida albicans",
+          "Streptococcus bovis"
+        ],
+        ans: 1,
+        exp: "가장 흔한 원인균은 Staphylococcus aureus(45.8%)였으며, 그 다음으로 Enterococcus spp.(31.3%)가 많았습니다. 이 고령 동반질환 환자군에서의 분포는 일반 IE 환자와 유사합니다."
+      },
+      {
+        q: "이 연구에서 달바반신을 사용한 주된 이유(85.4% 해당)는?",
+        opts: [
+          "다른 항생제에 내성이 있는 경우",
+          "외래 비경구 항생제 요법(OPAT)을 위해",
+          "신독성 우려로 다른 약제 사용 불가",
+          "심장 수술 전 브리징 요법",
+          "반코마이신 내성 균주(VRE) 감염 치료를 위해"
+        ],
+        ans: 1,
+        exp: "달바반신 사용의 주된 이유는 85.4%에서 외래 비경구 항생제 요법(OPAT) 시행이었습니다. 달바반신의 긴 반감기(약 1주)를 활용하면 잦은 통원 없이 IE의 장기 항생제 치료를 가능하게 합니다."
+      },
+      {
+        q: "이 연구에서 치료 종료 시점(EOT)의 달바반신 치료 효과(effectiveness)는?",
+        opts: ["60%", "77%", "85%", "93.8%", "70%"],
+        ans: 3,
+        exp: "치료 종료 시점(EOT)에서 달바반신의 유효율은 93.8%였습니다. 6개월 추적관찰 시 IE 관련 사망 6건, 비관련 사망 4건, IE 재발 2건이 발생하여 6개월 유효율은 77%였습니다. 부작용은 4.2%에서 발생하였으며 안전성 프로파일이 우수하였습니다."
+      },
+      {
+        q: "달바반신의 권장 투여 용법은?",
+        opts: [
+          "매일 1회 정맥 투여",
+          "1일 2회 7일간 투여",
+          "1500 mg 1회 투여 후 1주 뒤 750 mg 1회",
+          "매주 1회 500 mg 투여",
+          "매달 1회 1500 mg 투여"
+        ],
+        ans: 2,
+        exp: "달바반신의 표준 용법: 1일차 1500 mg 단회 정맥 투여, 8일차 750 mg 추가 투여. 긴 반감기(약 1주일)로 인해 1-2회 투여로 치료 과정을 완료할 수 있습니다."
+      },
+      {
+        q: "리포글리코펩티드(Lipoglycopeptide)의 특성으로 올바른 것은?",
+        opts: [
+          "그람음성균에만 효과적",
+          "경구 투여 가능",
+          "반감기가 매우 짧음",
+          "긴 반감기와 조직 침투력 우수",
+          "바이러스에 효과적"
+        ],
+        ans: 3,
+        exp: "리포글리코펩티드(달바반신, 오리타반신)는 글리코펩티드에 지방족 측쇄가 추가된 구조로, 반감기가 매우 길고 조직 침투력이 우수하여 주 1회 또는 단회 투여가 가능합니다."
+      },
+      {
+        q: "감염성 심내막염(IE) 치료 기간으로 일반적으로 권장되는 기간은?",
+        opts: ["7~10일", "2주", "4~6주", "8~12주", "6개월"],
+        ans: 2,
+        exp: "IE는 일반적으로 4~6주의 항생제 치료가 권장됩니다. 균종, 판막 종류(자가/인공), 합병증 여부에 따라 달라질 수 있으며, 일부는 6주 이상 필요합니다."
+      }
+    ]
+  }
+];
+
+// State
+let state = {};
+let currentCat = 'all';
+let wrongNoteMode = false;
+let customPapers = [];
+let allData = [];
+let selectedQuestions = {}; // 각 논문별 선택된 문제 인덱스 저장
+
+function loadCustomPapers() {
+  const saved = localStorage.getItem('customPapers');
+  if (saved) {
+    try {
+      customPapers = JSON.parse(saved);
+    } catch (e) {
+      console.error('Failed to load custom papers:', e);
+      customPapers = [];
+    }
+  }
+  allData = [...DATA, ...customPapers];
+}
+
+function saveCustomPapers() {
+  localStorage.setItem('customPapers', JSON.stringify(customPapers));
+  allData = [...DATA, ...customPapers];
+}
+
+function randomizeQuestions() {
+  selectedQuestions = {};
+  allData.forEach(p => {
+    const totalQuestions = p.questions.length;
+    const numToSelect = Math.min(4, totalQuestions); // 최대 4문제 선택
+
+    // 랜덤 인덱스 선택
+    const indices = [];
+    while (indices.length < numToSelect) {
+      const randIndex = Math.floor(Math.random() * totalQuestions);
+      if (!indices.includes(randIndex)) {
+        indices.push(randIndex);
+      }
+    }
+
+    selectedQuestions[p.id] = indices.sort((a, b) => a - b);
+  });
+}
+
+function init() {
+  loadCustomPapers();
+  randomizeQuestions(); // 초기 랜덤 문제 선택
+
+  allData.forEach(p => {
+    p.questions.forEach((_, qi) => {
+      state[`${p.id}_${qi}`] = null; // null = unanswered, true = correct, false = wrong
+    });
+  });
+  render();
+}
+
+function render() {
+  const grid = document.getElementById('papers-grid');
+  const emptyState = document.getElementById('empty-state');
+
+  let filtered = currentCat === 'all' ? allData : allData.filter(p => p.cat === currentCat);
+
+  // 오답노트 모드: 틀린 문제가 있는 논문만 필터링
+  if (wrongNoteMode) {
+    filtered = filtered.map(p => {
+      const wrongQuestions = p.questions.filter((_, qi) => state[`${p.id}_${qi}`] === false);
+      if (wrongQuestions.length === 0) return null;
+      return { ...p, questions: wrongQuestions, originalQuestions: p.questions };
+    }).filter(p => p !== null);
+
+    if (filtered.length === 0) {
+      grid.innerHTML = '';
+      emptyState.classList.add('show');
+      updateStats();
+      return;
+    }
+  }
+
+  emptyState.classList.remove('show');
+  grid.innerHTML = filtered.map(p => renderPaper(p)).join('');
+  updateStats();
+}
+
+function renderPaper(p) {
+  const catColor = p.cat === '면역치료논문' ? 'var(--cat1)' : p.cat === '표적치료논문' ? 'var(--cat2)' : 'var(--cat3)';
+
+  // 선택된 문제만 표시 (오답노트 모드가 아닐 때)
+  let questionsToShow = p.questions;
+  let originalQuestionsRef = p.originalQuestions;
+
+  if (!wrongNoteMode && selectedQuestions[p.id]) {
+    // 랜덤 선택된 문제만 가져오기
+    const selectedIndices = selectedQuestions[p.id];
+    questionsToShow = selectedIndices.map(idx => p.questions[idx]);
+    originalQuestionsRef = p.questions; // 원본 참조 유지
+  }
+
+  // 통계 계산은 선택된 문제 기준
+  const allQuestions = originalQuestionsRef || questionsToShow;
+  const total = questionsToShow.length;
+
+  // 선택된 문제에 대한 정답 개수 계산
+  let correct = 0;
+  let answered = 0;
+  if (!wrongNoteMode && selectedQuestions[p.id]) {
+    selectedQuestions[p.id].forEach(qi => {
+      if (state[`${p.id}_${qi}`] === true) correct++;
+      if (state[`${p.id}_${qi}`] !== null) answered++;
+    });
+  } else {
+    questionsToShow.forEach((_, idx) => {
+      const realQi = wrongNoteMode && originalQuestionsRef ?
+        originalQuestionsRef.findIndex(oq => oq.q === questionsToShow[idx].q) : idx;
+      if (state[`${p.id}_${realQi}`] === true) correct++;
+      if (state[`${p.id}_${realQi}`] !== null) answered++;
+    });
+  }
+
+  const circumference = 2 * Math.PI * 18;
+  const fillColor = correct === answered && answered === total ? 'var(--success)' : correct > 0 ? 'var(--primary)' : 'var(--border)';
+  const offset = circumference - (circumference * correct / total);
+
+  // 오답노트 모드용 헤더 추가
+  const wrongNoteHeader = wrongNoteMode ? `
+    <div style="padding: 0.75rem 1rem; background: #fff7ed; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+      <span style="font-size: 0.85rem; color: var(--warning); font-weight: 600;">📝 오답 ${questionsToShow.length}문제</span>
+      <button onclick="retryWrongQuestions(${p.id})" style="padding: 0.3rem 0.8rem; border-radius: 999px; border: 1.5px solid var(--warning); background: white; color: var(--warning); font-size: 0.75rem; font-weight: 600; cursor: pointer; transition: all 0.2s;" onmouseover="this.style.background='var(--warning)'; this.style.color='white'" onmouseout="this.style.background='white'; this.style.color='var(--warning)'">다시 풀기</button>
+    </div>
+  ` : '';
+
+  return `
+  <div class="paper-card cat-${p.cat}" id="paper-${p.id}">
+    <div class="paper-header">
+      <div class="paper-num">${p.id}번</div>
+      <div class="paper-meta">
+        <div class="paper-cat">${p.cat}</div>
+        <div class="paper-title">${p.title}</div>
+        <div class="paper-drug">${p.drug}</div>
+      </div>
+      <div class="paper-score">
+        <div class="score-ring">
+          <svg width="44" height="44" viewBox="0 0 44 44">
+            <circle class="track" cx="22" cy="22" r="18"/>
+            <circle class="fill" cx="22" cy="22" r="18"
+              stroke="${fillColor}"
+              stroke-dasharray="${circumference}"
+              stroke-dashoffset="${offset}"/>
+          </svg>
+          <div class="score-text" style="color:${fillColor}">${correct}/${total}</div>
+        </div>
+        <div class="paper-score-label">정답</div>
+      </div>
+    </div>
+    ${wrongNoteHeader}
+    <div class="questions-list">
+      ${questionsToShow.map((q, displayIdx) => {
+        const realQi = !wrongNoteMode && selectedQuestions[p.id] ?
+          selectedQuestions[p.id][displayIdx] :
+          (wrongNoteMode && originalQuestionsRef ?
+            originalQuestionsRef.findIndex(oq => oq.q === q.q) : displayIdx);
+        return renderQuestion(p.id, q, realQi, originalQuestionsRef);
+      }).join('')}
+    </div>
+  </div>`;
+}
+
+function renderQuestion(paperId, q, qi, originalQuestions) {
+  // 오답노트 모드에서는 원래 문제 배열에서 인덱스를 찾아야 함
+  let realQi = qi;
+  if (wrongNoteMode && originalQuestions) {
+    realQi = originalQuestions.findIndex(oq => oq.q === q.q);
+  }
+
+  const key = `${paperId}_${realQi}`;
+  const result = state[key];
+  const cardClass = result === true ? 'answered-correct' : result === false ? 'answered-wrong' : '';
+  const numIcon = result === true ? '✓' : result === false ? '✗' : realQi + 1;
+  const showExp = result !== null;
+
+  const opts = q.opts.map((opt, oi) => {
+    let cls = '';
+    if (result !== null) {
+      if (oi === q.ans) cls = oi === q.ans ? 'reveal-correct' : '';
+      if (result === false && oi !== q.ans) cls = ''; // other wrong options just disabled
+    }
+    // If user selected this and was wrong
+    return `<button class="option-btn ${cls}"
+      id="opt-${paperId}-${realQi}-${oi}"
+      ${result !== null ? 'disabled' : ''}
+      onclick="answer(${paperId}, ${realQi}, ${oi})">
+      <span class="opt-label">${String.fromCharCode(65+oi)}</span>
+      <span>${opt}</span>
+    </button>`;
+  }).join('');
+
+  return `
+  <div class="q-card ${cardClass}" id="qcard-${paperId}-${realQi}">
+    <div class="q-head">
+      <div class="q-num">${numIcon}</div>
+      <div class="q-text">Q${realQi+1}. ${q.q}</div>
+    </div>
+    <div class="options">${opts}</div>
+    <div class="explanation ${showExp ? 'show' : ''}">
+      <div class="explanation-box">💡 ${q.exp}</div>
+    </div>
+  </div>`;
+}
+
+function answer(paperId, qi, selectedOpt) {
+  const key = `${paperId}_${qi}`;
+  if (state[key] !== null) return;
+
+  const paper = DATA.find(p => p.id === paperId);
+  const q = paper.questions[qi];
+  const correct = selectedOpt === q.ans;
+  state[key] = correct;
+
+  // Update card
+  const card = document.getElementById(`qcard-${paperId}-${qi}`);
+  card.classList.add(correct ? 'answered-correct' : 'answered-wrong');
+
+  // Update num
+  card.querySelector('.q-num').textContent = correct ? '✓' : '✗';
+
+  // Update buttons
+  q.opts.forEach((_, oi) => {
+    const btn = document.getElementById(`opt-${paperId}-${qi}-${oi}`);
+    btn.disabled = true;
+    if (oi === q.ans) {
+      btn.classList.add('reveal-correct');
+    }
+    if (oi === selectedOpt && !correct) {
+      btn.classList.add('wrong');
+    }
+  });
+
+  // Show explanation
+  card.querySelector('.explanation').classList.add('show');
+
+  // Update paper score ring
+  updatePaperRing(paperId);
+  updateStats();
+}
+
+function updatePaperRing(paperId) {
+  // Re-render just the ring
+  const paper = allData.find(p => p.id === paperId);
+  const total = paper.questions.length;
+  const correct = paper.questions.filter((_, qi) => state[`${paperId}_${qi}`] === true).length;
+  const circumference = 2 * Math.PI * 18;
+  const fillColor = correct === total ? 'var(--success)' : correct > 0 ? 'var(--primary)' : 'var(--border)';
+  const offset = circumference - (circumference * correct / total);
+
+  const ring = document.querySelector(`#paper-${paperId} .score-ring`);
+  if (!ring) return;
+  const fill = ring.querySelector('.fill');
+  const text = ring.querySelector('.score-text');
+  if (fill) {
+    fill.setAttribute('stroke', fillColor);
+    fill.setAttribute('stroke-dashoffset', offset);
+  }
+  if (text) {
+    text.textContent = `${correct}/${total}`;
+    text.style.color = fillColor;
+  }
+}
+
+function updateStats() {
+  // 선택된 문제만 카운트
+  let totalQ = 0;
+  let answered = 0;
+  let correct = 0;
+  let wrong = 0;
+
+  allData.forEach(p => {
+    const selectedIndices = selectedQuestions[p.id] || [];
+    selectedIndices.forEach(qi => {
+      totalQ++;
+      const s = state[`${p.id}_${qi}`];
+      if (s !== null) answered++;
+      if (s === true) correct++;
+      if (s === false) wrong++;
+    });
+  });
+
+  document.getElementById('stat-total').textContent = `${answered} / ${totalQ}`;
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-wrong').textContent = wrong;
+  document.getElementById('stat-remain').textContent = totalQ - answered;
+
+  const pct = totalQ > 0 ? Math.round(answered / totalQ * 100) : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+
+  // 헤더 업데이트
+  const paperCount = allData.length;
+  document.getElementById('header-summary').textContent =
+    `면역치료 · 표적치료 · 항생제치료 논문 ${paperCount}편 | 총 ${totalQ}문제 (랜덤 출제)`;
+}
+
+function filterCat(cat) {
+  currentCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.cat === cat);
+  });
+  render();
+}
+
+function resetAll() {
+  if (!confirm('모든 진행 상황을 초기화하고 새로운 랜덤 문제를 출제하시겠습니까?')) return;
+  Object.keys(state).forEach(k => state[k] = null);
+  randomizeQuestions(); // 새로운 랜덤 문제 선택
+  render();
+}
+
+function toggleWrongNote() {
+  wrongNoteMode = !wrongNoteMode;
+  const btn = document.getElementById('wrong-note-btn');
+  btn.classList.toggle('active', wrongNoteMode);
+
+  // 오답노트 모드로 전환 시 카테고리 필터 초기화
+  if (wrongNoteMode && currentCat !== 'all') {
+    currentCat = 'all';
+    document.querySelectorAll('.cat-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.cat === 'all');
+    });
+  }
+
+  render();
+}
+
+function retryWrongQuestions(paperId) {
+  if (!confirm('이 논문의 오답 문제를 다시 풀 수 있도록 초기화하시겠습니까?')) return;
+
+  const paper = allData.find(p => p.id === paperId);
+  paper.questions.forEach((_, qi) => {
+    const key = `${paperId}_${qi}`;
+    if (state[key] === false) {
+      state[key] = null;
+    }
+  });
+
+  render();
+}
+
+// 문제은행 관리 함수들
+function openBankModal() {
+  document.getElementById('bank-modal').classList.add('show');
+  renderBankContent();
+}
+
+function closeBankModal() {
+  document.getElementById('bank-modal').classList.remove('show');
+}
+
+function renderBankContent() {
+  const content = document.getElementById('bank-content');
+  const papers = allData.map((p, idx) => {
+    const isCustom = idx >= DATA.length;
+    const questionsList = p.questions.map((q, qi) => `
+      <div class="question-item">
+        <div class="question-item-text">Q${qi + 1}. ${q.q}</div>
+        <div class="question-item-actions">
+          <button class="btn btn-secondary btn-sm" onclick="editQuestion(${p.id}, ${qi})">수정</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteQuestion(${p.id}, ${qi})">삭제</button>
+        </div>
+      </div>
+    `).join('');
+
+    return `
+      <div class="paper-item" style="display: block;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+          <div class="paper-item-info collapsible-header" onclick="toggleQuestions(${p.id})">
+            <div class="paper-item-title">
+              <span id="expand-icon-${p.id}">▶</span> ${p.id}번. ${p.title}
+            </div>
+            <div class="paper-item-meta">${p.cat} | ${p.drug || ''} | ${p.questions.length}문제 ${isCustom ? '(커스텀)' : ''}</div>
+          </div>
+          <div class="paper-item-actions">
+            <button class="btn btn-secondary btn-sm" onclick="showAddQuestionForm(${p.id})">+ 문제</button>
+            ${isCustom ? `
+              <button class="btn btn-secondary btn-sm" onclick="editPaper(${p.id})">수정</button>
+              <button class="btn btn-danger btn-sm" onclick="deletePaper(${p.id})">삭제</button>
+            ` : ''}
+          </div>
+        </div>
+        <div class="collapsible-content" id="questions-${p.id}">
+          <div class="question-list">
+            ${questionsList || '<div style="color: var(--text-muted); font-size: 0.85rem;">문제가 없습니다.</div>'}
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  content.innerHTML = `
+    <div class="paper-list">
+      ${papers}
+    </div>
+  `;
+}
+
+function toggleQuestions(paperId) {
+  const content = document.getElementById(`questions-${paperId}`);
+  const icon = document.getElementById(`expand-icon-${paperId}`);
+  content.classList.toggle('open');
+  icon.textContent = content.classList.contains('open') ? '▼' : '▶';
+}
+
+function showAddPaperForm() {
+  document.getElementById('paper-form-title').textContent = '새 논문 추가';
+  document.getElementById('paper-form-id').value = '';
+  document.getElementById('paper-title').value = '';
+  document.getElementById('paper-drug').value = '';
+  document.getElementById('paper-cat').value = '면역치료논문';
+  document.getElementById('paper-form-modal').classList.add('show');
+}
+
+function closePaperFormModal() {
+  document.getElementById('paper-form-modal').classList.remove('show');
+}
+
+function savePaper(event) {
+  event.preventDefault();
+
+  const id = document.getElementById('paper-form-id').value;
+  const title = document.getElementById('paper-title').value.trim();
+  const drug = document.getElementById('paper-drug').value.trim();
+  const cat = document.getElementById('paper-cat').value;
+
+  if (!title) {
+    alert('논문 제목을 입력해주세요.');
+    return;
+  }
+
+  if (id) {
+    // 편집
+    const paper = customPapers.find(p => p.id === parseInt(id));
+    if (paper) {
+      paper.title = title;
+      paper.drug = drug;
+      paper.cat = cat;
+    }
+  } else {
+    // 새로 추가
+    const newId = Math.max(...allData.map(p => p.id), 0) + 1;
+    customPapers.push({
+      id: newId,
+      cat: cat,
+      title: title,
+      drug: drug,
+      questions: []
+    });
+  }
+
+  saveCustomPapers();
+  closePaperFormModal();
+  renderBankContent();
+  render();
+}
+
+function editPaper(paperId) {
+  const paper = customPapers.find(p => p.id === paperId);
+  if (!paper) return;
+
+  document.getElementById('paper-form-title').textContent = '논문 편집';
+  document.getElementById('paper-form-id').value = paper.id;
+  document.getElementById('paper-title').value = paper.title;
+  document.getElementById('paper-drug').value = paper.drug || '';
+  document.getElementById('paper-cat').value = paper.cat;
+  document.getElementById('paper-form-modal').classList.add('show');
+}
+
+function deletePaper(paperId) {
+  if (!confirm('이 논문과 모든 문제를 삭제하시겠습니까?')) return;
+
+  const index = customPapers.findIndex(p => p.id === paperId);
+  if (index !== -1) {
+    customPapers.splice(index, 1);
+    saveCustomPapers();
+    renderBankContent();
+    render();
+  }
+}
+
+function showAddQuestionForm(paperId) {
+  document.getElementById('question-form-title').textContent = '새 문제 추가';
+  document.getElementById('question-paper-id').value = paperId;
+  document.getElementById('question-index').value = '';
+  document.getElementById('question-text').value = '';
+  document.getElementById('question-exp').value = '';
+
+  // 기본 5개 선택지
+  renderOptionsEditor([
+    { text: '', isAnswer: true },
+    { text: '', isAnswer: false },
+    { text: '', isAnswer: false },
+    { text: '', isAnswer: false },
+    { text: '', isAnswer: false }
+  ]);
+
+  document.getElementById('question-form-modal').classList.add('show');
+}
+
+function closeQuestionFormModal() {
+  document.getElementById('question-form-modal').classList.remove('show');
+}
+
+function renderOptionsEditor(options) {
+  const editor = document.getElementById('options-editor');
+  editor.innerHTML = options.map((opt, idx) => `
+    <div class="option-row">
+      <input type="radio" name="correct-answer" value="${idx}" ${opt.isAnswer ? 'checked' : ''}>
+      <input type="text" class="option-text" value="${opt.text}" placeholder="선택지 ${idx + 1}">
+      ${options.length > 2 ? `<button type="button" onclick="removeOption(${idx})">×</button>` : '<div style="width: 2rem;"></div>'}
+    </div>
+  `).join('');
+}
+
+function addOption() {
+  const editor = document.getElementById('options-editor');
+  const currentCount = editor.querySelectorAll('.option-row').length;
+  const currentOptions = Array.from(editor.querySelectorAll('.option-row')).map((row, idx) => ({
+    text: row.querySelector('.option-text').value,
+    isAnswer: row.querySelector('input[type="radio"]').checked
+  }));
+
+  currentOptions.push({ text: '', isAnswer: false });
+  renderOptionsEditor(currentOptions);
+}
+
+function removeOption(index) {
+  const editor = document.getElementById('options-editor');
+  const currentOptions = Array.from(editor.querySelectorAll('.option-row')).map((row, idx) => ({
+    text: row.querySelector('.option-text').value,
+    isAnswer: row.querySelector('input[type="radio"]').checked
+  }));
+
+  if (currentOptions.length <= 2) {
+    alert('최소 2개의 선택지가 필요합니다.');
+    return;
+  }
+
+  currentOptions.splice(index, 1);
+  // 삭제된 선택지가 정답이었다면 첫 번째를 정답으로
+  if (!currentOptions.some(o => o.isAnswer)) {
+    currentOptions[0].isAnswer = true;
+  }
+  renderOptionsEditor(currentOptions);
+}
+
+function saveQuestion(event) {
+  event.preventDefault();
+
+  const paperId = parseInt(document.getElementById('question-paper-id').value);
+  const questionIndex = document.getElementById('question-index').value;
+  const questionText = document.getElementById('question-text').value.trim();
+  const exp = document.getElementById('question-exp').value.trim();
+
+  if (!questionText || !exp) {
+    alert('문제와 해설을 입력해주세요.');
+    return;
+  }
+
+  const editor = document.getElementById('options-editor');
+  const optionRows = Array.from(editor.querySelectorAll('.option-row'));
+  const opts = optionRows.map(row => row.querySelector('.option-text').value.trim());
+  const answerIndex = optionRows.findIndex(row => row.querySelector('input[type="radio"]').checked);
+
+  if (opts.some(o => !o)) {
+    alert('모든 선택지를 입력해주세요.');
+    return;
+  }
+
+  if (answerIndex === -1) {
+    alert('정답을 선택해주세요.');
+    return;
+  }
+
+  const paper = allData.find(p => p.id === paperId);
+  if (!paper) {
+    alert('논문을 찾을 수 없습니다.');
+    return;
+  }
+
+  const questionData = {
+    q: questionText,
+    opts: opts,
+    ans: answerIndex,
+    exp: exp
+  };
+
+  // 커스텀 논문인지 확인
+  let customPaper = customPapers.find(p => p.id === paperId);
+
+  if (questionIndex !== '') {
+    // 문제 편집
+    const qi = parseInt(questionIndex);
+    if (customPaper) {
+      customPaper.questions[qi] = questionData;
+    }
+  } else {
+    // 새 문제 추가
+    if (customPaper) {
+      customPaper.questions.push(questionData);
+    } else {
+      // 기본 논문에 문제 추가 (customPapers에 복사본 생성)
+      const paperCopy = { ...paper, questions: [...paper.questions, questionData] };
+      customPapers.push(paperCopy);
+      allData = allData.filter(p => p.id !== paperId);
+    }
+
+    // state에 새 문제 추가
+    const qi = paper.questions.length;
+    state[`${paperId}_${qi}`] = null;
+  }
+
+  saveCustomPapers();
+  closeQuestionFormModal();
+  renderBankContent();
+  render();
+  alert(questionIndex !== '' ? '문제가 수정되었습니다!' : '문제가 추가되었습니다!');
+}
+
+function editQuestion(paperId, questionIndex) {
+  const paper = allData.find(p => p.id === paperId);
+  if (!paper || !paper.questions[questionIndex]) return;
+
+  const question = paper.questions[questionIndex];
+
+  document.getElementById('question-form-title').textContent = '문제 편집';
+  document.getElementById('question-paper-id').value = paperId;
+  document.getElementById('question-index').value = questionIndex;
+  document.getElementById('question-text').value = question.q;
+  document.getElementById('question-exp').value = question.exp;
+
+  const options = question.opts.map((text, idx) => ({
+    text: text,
+    isAnswer: idx === question.ans
+  }));
+  renderOptionsEditor(options);
+
+  document.getElementById('question-form-modal').classList.add('show');
+}
+
+function deleteQuestion(paperId, questionIndex) {
+  if (!confirm('이 문제를 삭제하시겠습니까?')) return;
+
+  const customPaper = customPapers.find(p => p.id === paperId);
+  if (!customPaper) {
+    alert('기본 논문의 문제는 삭제할 수 없습니다.');
+    return;
+  }
+
+  customPaper.questions.splice(questionIndex, 1);
+
+  // state에서도 제거
+  delete state[`${paperId}_${questionIndex}`];
+
+  // 이후 문제들의 state key를 재조정
+  const paper = allData.find(p => p.id === paperId);
+  for (let i = questionIndex; i < paper.questions.length; i++) {
+    const oldKey = `${paperId}_${i + 1}`;
+    const newKey = `${paperId}_${i}`;
+    if (state[oldKey] !== undefined) {
+      state[newKey] = state[oldKey];
+      delete state[oldKey];
+    }
+  }
+
+  saveCustomPapers();
+  renderBankContent();
+  render();
+  alert('문제가 삭제되었습니다!');
+}
+
+init();
+</script>
+</body>
+</html>
